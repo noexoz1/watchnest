@@ -1,0 +1,43 @@
+"use client";
+
+import { useActionState } from "react";
+import { login } from "@/app/actions/auth";
+import { FormField } from "./FormField";
+
+export function LoginForm() {
+  const [state, action, pending] = useActionState(login, undefined);
+
+  return (
+    <form action={action} className="flex flex-col gap-4" noValidate>
+      <FormField
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete="email"
+        required
+        defaultValue={state?.values?.email}
+        errors={state?.fieldErrors?.email}
+      />
+      <FormField
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        required
+        errors={state?.fieldErrors?.password}
+      />
+      {state?.message && (
+        <p role="alert" className="text-sm text-red-400">
+          {state.message}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={pending}
+        className="mt-2 rounded-md bg-amber-400 px-4 py-2 font-medium text-zinc-950 hover:bg-amber-300 disabled:opacity-60"
+      >
+        {pending ? "Logging in…" : "Log in"}
+      </button>
+    </form>
+  );
+}

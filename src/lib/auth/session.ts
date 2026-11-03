@@ -1,0 +1,76 @@
+import "server-only";
+
+import { createHash, randomBytes } from "node:crypto";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { cache } from "react";
+import { db } from "@/lib/db";
+
+const COOKIE_NAME = "watchnest_session";
+const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+export type CurrentUser = { id: string; username: string };
+
+// The cookie holds a random token; the database only stores its hash.
+function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+// Call only from Server Actions or Route Handlers (cookies can't be set while rendering).
+export async function createSession(userId: string) {
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + SESSION_LIFETIME_MS);
+
+  await db.session.create({ data: { id: hashToken(token), userId, expiresAt } });
+
+  const cookieStore = await cookies();
+  cookieStore.set(COOKIE_NAME, token, {
+    httpOnly: true, // not readable from JavaScript, limits XSS damage
+    secure: process.env.NODE_ENV === "production", // HTTPS only in production
+    sameSite: "lax", // not sent on cross-site POSTs, helps against CSRF
+    path: "/",
+    expires: expiresAt,
+  });
+}
+
+export async function deleteSession() {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(COOKIE_NAME)?.value;
+  if (token) {
+    await db.session.deleteMany({ where: { id: hashToken(token) } });
+  }
+  cookieStore.delete(COOKIE_NAME);
+}
+
+// Returns the signed-in user, or null. Wrapped in React's cache() so several
+// components in one request share a single database lookup.
+// Reads cookies, so callers must render inside a <Suspense> boundary.
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
+  const token = (await cookies()).get(COOKIE_NAME)?.value;
+  if (!token) return null;
+
+  // The expiry check depends on the current time and SQLite queries are
+  // synchronous, so tell Next.js this must run at request time.
+  await connection();
+
+  const session = await db.session.findUnique({
+    where: { id: hashToken(token) },
+    include: { user: { select: { id: true, username: true } } },
+  });
+  if (!session) return null;
+
+  if (session.expiresAt.getTime() <= Date.now()) {
+    await db.session.delete({ where: { id: session.id } });
+    return null;
+  }
+
+  return session.user;
+});
+
+// For pages and actions that need a signed-in user.
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  return user;
+}

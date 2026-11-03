@@ -1,0 +1,68 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { createSession, deleteSession } from "@/lib/auth/session";
+import { loginSchema, registerSchema, type AuthFormState } from "@/lib/validation/auth";
+
+// Used when the email is unknown, so a failed login takes the same time
+// whether or not the account exists (prevents finding valid emails by timing).
+const DUMMY_HASH = hashPassword("not-a-real-password");
+
+export async function register(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = registerSchema.safeParse(Object.fromEntries(formData));
+  const values = {
+    username: String(formData.get("username") ?? ""),
+    email: String(formData.get("email") ?? ""),
+  };
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  }
+  const { username, email, password } = parsed.data;
+
+  const existing = await db.user.findFirst({
+    where: { OR: [{ email }, { username }] },
+    select: { email: true, username: true },
+  });
+  if (existing) {
+    return {
+      fieldErrors:
+        existing.email === email
+          ? { email: ["An account with this email already exists."] }
+          : { username: ["This username is taken."] },
+      values,
+    };
+  }
+
+  const user = await db.user.create({
+    data: { username, email, passwordHash: await hashPassword(password) },
+  });
+  await createSession(user.id);
+  redirect("/profile");
+}
+
+export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = loginSchema.safeParse(Object.fromEntries(formData));
+  const values = { email: String(formData.get("email") ?? "") };
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
+  }
+  const { email, password } = parsed.data;
+
+  const user = await db.user.findUnique({ where: { email } });
+  const valid = await verifyPassword(password, user?.passwordHash ?? (await DUMMY_HASH));
+  if (!user || !valid) {
+    // Same message for both cases so attackers can't tell which part was wrong.
+    return { message: "Invalid email or password.", values };
+  }
+
+  await createSession(user.id);
+  redirect("/profile");
+}
+
+export async function logout() {
+  await deleteSession();
+  redirect("/");
+}
