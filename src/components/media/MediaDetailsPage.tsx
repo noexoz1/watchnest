@@ -1,0 +1,205 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { getDetails } from "@/lib/tmdb/tmdb";
+import type { MediaDetails, MediaType } from "@/lib/tmdb/types";
+import { mediaPath, parseMediaId, tmdbImage } from "@/lib/tmdb/urls";
+
+// Shared by /movie/[slug] and /tv/[slug].
+
+type Params = Promise<{ slug: string }>;
+
+async function loadDetails(mediaType: MediaType, params: Params) {
+  const id = parseMediaId((await params).slug);
+  if (!id) notFound();
+  return getDetails(mediaType, id);
+}
+
+export async function detailsMetadata(mediaType: MediaType, params: Params): Promise<Metadata> {
+  const item = await loadDetails(mediaType, params);
+  const title = item.year ? `${item.title} (${item.year})` : item.title;
+  const description =
+    item.overview.length > 160 ? `${item.overview.slice(0, 157).trimEnd()}…` : item.overview;
+  const poster = tmdbImage(item.posterPath, "w500");
+
+  return {
+    title,
+    description: description || undefined,
+    // Many slugs can reach the same id (/movie/550, /movie/550-anything);
+    // the canonical link tells search engines which URL is the real one.
+    alternates: { canonical: mediaPath(mediaType, item.id, item.title) },
+    openGraph: {
+      title,
+      description: description || undefined,
+      type: mediaType === "movie" ? "video.movie" : "video.tv_show",
+      images: poster ? [{ url: poster, width: 500, height: 750, alt: `Poster of ${item.title}` }] : [],
+    },
+  };
+}
+
+export function MediaDetailsPage({ mediaType, params }: { mediaType: MediaType; params: Params }) {
+  return (
+    <Suspense fallback={<DetailsSkeleton />}>
+      <DetailsContent mediaType={mediaType} params={params} />
+    </Suspense>
+  );
+}
+
+async function DetailsContent({ mediaType, params }: { mediaType: MediaType; params: Params }) {
+  const item = await loadDetails(mediaType, params);
+  return <DetailsView item={item} />;
+}
+
+function DetailsView({ item }: { item: MediaDetails }) {
+  const backdrop = tmdbImage(item.backdropPath, "w1280");
+  const poster = tmdbImage(item.posterPath, "w500");
+  const facts = [
+    item.mediaType === "movie" ? "Movie" : "Series",
+    item.year,
+    item.runtime ? formatRuntime(item.runtime) : null,
+    item.seasons ? `${item.seasons} season${item.seasons > 1 ? "s" : ""}` : null,
+  ].filter(Boolean);
+
+  return (
+    <article>
+      <div className="relative">
+        {backdrop && (
+          <div className="absolute inset-0 -z-10 h-80 overflow-hidden sm:h-[28rem]">
+            <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover opacity-30" />
+            <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/40 via-zinc-950/70 to-zinc-950" />
+          </div>
+        )}
+
+        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pb-10 pt-10 sm:flex-row sm:pt-16">
+          <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-zinc-800 shadow-2xl sm:mx-0 sm:w-64">
+            {poster ? (
+              <Image
+                src={poster}
+                alt={`Poster of ${item.title}`}
+                fill
+                priority
+                sizes="(min-width: 640px) 256px, 192px"
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-zinc-500">No poster</div>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{item.title}</h1>
+              <p className="mt-2 text-sm text-zinc-300">{facts.join(" · ")}</p>
+            </div>
+
+            {item.genres.length > 0 && (
+              <ul className="flex flex-wrap gap-2" aria-label="Genres">
+                {item.genres.map((genre) => (
+                  <li key={genre} className="rounded-full border border-zinc-700 px-3 py-1 text-xs">
+                    {genre}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {item.voteAverage > 0 && (
+              <p className="text-lg">
+                <span className="font-semibold text-amber-400">★ {item.voteAverage.toFixed(1)}</span>
+                <span className="text-sm text-zinc-400"> / 10 on TMDB</span>
+              </p>
+            )}
+
+            {item.tagline && <p className="italic text-zinc-300">“{item.tagline}”</p>}
+
+            <section aria-labelledby="overview-heading">
+              <h2 id="overview-heading" className="mb-1 font-semibold">
+                Overview
+              </h2>
+              <p className="max-w-3xl leading-relaxed text-zinc-300">
+                {item.overview || "No overview available."}
+              </p>
+            </section>
+
+            <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
+              {item.creators.length > 0 && (
+                <>
+                  <dt className="text-zinc-400">{item.mediaType === "movie" ? "Director" : "Created by"}</dt>
+                  <dd>{item.creators.join(", ")}</dd>
+                </>
+              )}
+              {item.releaseDate && (
+                <>
+                  <dt className="text-zinc-400">{item.mediaType === "movie" ? "Release date" : "First aired"}</dt>
+                  <dd>
+                    <time dateTime={item.releaseDate}>{formatDate(item.releaseDate)}</time>
+                  </dd>
+                </>
+              )}
+              <dt className="text-zinc-400">Status</dt>
+              <dd>{item.status}</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      {item.cast.length > 0 && (
+        <section aria-labelledby="cast-heading" className="mx-auto max-w-6xl px-4">
+          <h2 id="cast-heading" className="mb-4 text-xl font-semibold">
+            Top cast
+          </h2>
+          <ul className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
+            {item.cast.map((person) => {
+              const photo = tmdbImage(person.profilePath, "w185");
+              return (
+                <li key={person.id} className="w-28 shrink-0 sm:w-auto">
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-zinc-800">
+                    {photo && (
+                      <Image
+                        src={photo}
+                        alt={person.name}
+                        fill
+                        sizes="(min-width: 1024px) 160px, (min-width: 640px) 25vw, 112px"
+                        className="object-cover"
+                      />
+                    )}
+                  </div>
+                  <p className="mt-2 text-sm font-medium">{person.name}</p>
+                  {person.character && <p className="text-xs text-zinc-400">{person.character}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </article>
+  );
+}
+
+function DetailsSkeleton() {
+  return (
+    <div aria-hidden className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pt-10 sm:flex-row sm:pt-16">
+      <div className="mx-auto aspect-[2/3] w-48 animate-pulse rounded-lg bg-zinc-800 sm:mx-0 sm:w-64" />
+      <div className="flex flex-1 flex-col gap-4">
+        <div className="h-9 w-2/3 animate-pulse rounded bg-zinc-800" />
+        <div className="h-4 w-1/3 animate-pulse rounded bg-zinc-800" />
+        <div className="h-24 w-full max-w-3xl animate-pulse rounded bg-zinc-800" />
+      </div>
+    </div>
+  );
+}
+
+function formatRuntime(minutes: number) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+
+function formatDate(iso: string) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

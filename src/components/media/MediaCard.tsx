@@ -1,0 +1,45 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { MediaSummary } from "@/lib/tmdb/types";
+import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
+
+export function MediaCard({ item }: { item: MediaSummary }) {
+  const poster = tmdbImage(item.posterPath, "w342");
+
+  return (
+    <Link
+      href={mediaPath(item.mediaType, item.id, item.title)}
+      className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+    >
+      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-zinc-800">
+        {poster ? (
+          <Image
+            src={poster}
+            alt={`Poster of ${item.title}`}
+            fill
+            sizes="(min-width: 1024px) 180px, (min-width: 640px) 25vw, 45vw"
+            className="object-cover transition duration-300 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center p-2 text-center text-sm text-zinc-500">
+            No poster
+          </div>
+        )}
+        {item.voteAverage > 0 && (
+          <span className="absolute left-2 top-2 rounded bg-zinc-950/80 px-1.5 py-0.5 text-xs font-medium text-amber-400">
+            ★ {item.voteAverage.toFixed(1)}
+          </span>
+        )}
+      </div>
+      <div>
+        <h3 className="line-clamp-2 text-sm font-medium group-hover:text-amber-400">
+          {item.title}
+        </h3>
+        <p className="text-xs text-zinc-400">
+          {item.mediaType === "movie" ? "Movie" : "Series"}
+          {item.year && ` · ${item.year}`}
+        </p>
+      </div>
+    </Link>
+  );
+}

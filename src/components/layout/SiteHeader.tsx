@@ -2,17 +2,22 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { getCurrentUser } from "@/lib/auth/session";
+import { SearchBox } from "./SearchBox";
 
 export function SiteHeader() {
   return (
     <header className="border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
       <nav
         aria-label="Main"
-        className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4"
+        className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3"
       >
         <Link href="/" className="text-lg font-semibold tracking-tight">
           Watch<span className="text-amber-400">Nest</span>
         </Link>
+        {/* Full-width second row on phones, inline between logo and menu on larger screens. */}
+        <div className="order-last w-full sm:order-none sm:w-auto sm:max-w-md sm:flex-1">
+          <SearchBox />
+        </div>
         {/* The user menu reads the session cookie, so it streams in separately
             and the rest of the page can load instantly. */}
         <Suspense fallback={<div className="h-9 w-40" aria-hidden />}>
