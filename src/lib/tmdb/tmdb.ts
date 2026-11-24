@@ -115,7 +115,8 @@ export async function searchMedia(query: string, page = 1): Promise<SearchResult
   };
 }
 
-async function fetchDetails(mediaType: MediaType, id: number): Promise<MediaDetails | null> {
+/** Details for one title, or null if TMDB doesn't know the id. */
+export async function findDetails(mediaType: MediaType, id: number): Promise<MediaDetails | null> {
   "use cache";
   cacheLife("days");
   let raw: RawDetails;
@@ -152,7 +153,7 @@ async function fetchDetails(mediaType: MediaType, id: number): Promise<MediaDeta
 
 /** Details for one title; renders the 404 page if TMDB doesn't know the id. */
 export async function getDetails(mediaType: MediaType, id: number): Promise<MediaDetails> {
-  const details = await fetchDetails(mediaType, id);
+  const details = await findDetails(mediaType, id);
   if (!details) notFound();
   return details;
 }

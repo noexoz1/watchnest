@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { Suspense } from "react";
+import { MediaGrid, MediaGridSkeleton } from "@/components/media/MediaRow";
 import { requireUser } from "@/lib/auth/session";
+import { fromDbMediaType, getProfileData } from "@/lib/data/library";
+import type { MediaSummary } from "@/lib/tmdb/types";
+import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
 
 export const metadata: Metadata = {
   title: "My profile",
@@ -10,23 +16,132 @@ export const metadata: Metadata = {
 export default function ProfilePage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-12">
-      <Suspense fallback={<p className="text-zinc-400">Loading your profile…</p>}>
+      <Suspense
+        fallback={
+          <>
+            <div className="mb-8 h-9 w-48 animate-pulse rounded bg-zinc-800" />
+            <MediaGridSkeleton count={6} />
+          </>
+        }
+      >
         <ProfileContent />
       </Suspense>
     </div>
   );
 }
 
+type ListItem = {
+  tmdbId: number;
+  mediaType: "MOVIE" | "TV";
+  title: string;
+  posterPath: string | null;
+};
+
+function toSummary(item: ListItem): MediaSummary {
+  return {
+    id: item.tmdbId,
+    mediaType: fromDbMediaType(item.mediaType),
+    title: item.title,
+    posterPath: item.posterPath,
+    year: null,
+    overview: "",
+    voteAverage: 0,
+  };
+}
+
 async function ProfileContent() {
   // Redirects to /login when there is no valid session.
   const user = await requireUser();
+  const { planned, watched, reviews, stats } = await getProfileData(user.id);
+
+  const statCards = [
+    { label: "Want to watch", value: stats.planned },
+    { label: "Movies watched", value: stats.watchedMovies },
+    { label: "Series watched", value: stats.watchedSeries },
+    { label: "Average rating", value: stats.averageRating?.toFixed(1) ?? "–" },
+  ];
 
   return (
-    <>
-      <h1 className="text-3xl font-semibold">Hi, {user.username}</h1>
-      <p className="mt-2 text-zinc-400">
-        Your watchlist and reviews will appear here.
-      </p>
-    </>
+    <div className="flex flex-col gap-12">
+      <header>
+        <h1 className="text-3xl font-semibold">Hi, {user.username}</h1>
+        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {statCards.map((card) => (
+            <div key={card.label} className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
+              <dt className="text-xs text-zinc-400">{card.label}</dt>
+              <dd className="mt-1 text-2xl font-semibold">{card.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+
+      <ProfileSection title="Want to watch" count={planned.length}>
+        {planned.length ? (
+          <MediaGrid items={planned.map(toSummary)} />
+        ) : (
+          <EmptyState text="Nothing on your watchlist yet." />
+        )}
+      </ProfileSection>
+
+      <ProfileSection title="Watched" count={watched.length}>
+        {watched.length ? (
+          <MediaGrid items={watched.map(toSummary)} />
+        ) : (
+          <EmptyState text="You haven't marked anything as watched yet." />
+        )}
+      </ProfileSection>
+
+      <ProfileSection title="My reviews" count={reviews.length}>
+        {reviews.length ? (
+          <ul className="flex flex-col gap-3">
+            {reviews.map((review) => {
+              const href = mediaPath(fromDbMediaType(review.mediaType), review.tmdbId, review.title);
+              const poster = tmdbImage(review.posterPath, "w185");
+              return (
+                <li key={review.id} className="flex gap-4 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+                  <Link href={href} className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded bg-zinc-800">
+                    {poster && <Image src={poster} alt="" fill sizes="56px" className="object-cover" />}
+                  </Link>
+                  <div className="min-w-0">
+                    <Link href={href} className="font-medium hover:text-amber-400">
+                      {review.title || "Untitled"}
+                    </Link>
+                    <p className="text-sm font-semibold text-amber-400">★ {review.rating}/10</p>
+                    {review.text && (
+                      <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-zinc-300">{review.text}</p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <EmptyState text="You haven't rated anything yet." />
+        )}
+      </ProfileSection>
+    </div>
+  );
+}
+
+function ProfileSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  const id = title.toLowerCase().replace(/\s+/g, "-");
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="mb-4 text-xl font-semibold">
+        {title} <span className="text-base font-normal text-zinc-400">({count})</span>
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function EmptyState({ text }: { text: string }) {
+  return (
+    <p className="rounded-lg border border-dashed border-zinc-800 p-6 text-sm text-zinc-400">
+      {text}{" "}
+      <Link href="/search" className="text-amber-400 underline-offset-4 hover:underline">
+        Find something to watch
+      </Link>
+    </p>
   );
 }

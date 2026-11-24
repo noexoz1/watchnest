@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { TitleReviews } from "@/components/library/TitleReviews";
+import { UserActivityPanel } from "@/components/library/UserActivityPanel";
 import { getDetails } from "@/lib/tmdb/tmdb";
 import type { MediaDetails, MediaType } from "@/lib/tmdb/types";
 import { mediaPath, parseMediaId, tmdbImage } from "@/lib/tmdb/urls";
@@ -139,6 +141,19 @@ function DetailsView({ item }: { item: MediaDetails }) {
               <dt className="text-zinc-400">Status</dt>
               <dd>{item.status}</dd>
             </dl>
+
+            <section
+              aria-labelledby="your-activity-heading"
+              className="mt-2 max-w-xl rounded-lg border border-zinc-800 bg-zinc-900/60 p-4"
+            >
+              <h2 id="your-activity-heading" className="mb-3 font-semibold">
+                Your list &amp; rating
+              </h2>
+              {/* Per-user content streams in; the rest of the page stays cached. */}
+              <Suspense fallback={<div className="h-10 animate-pulse rounded bg-zinc-800" aria-hidden />}>
+                <UserActivityPanel mediaType={item.mediaType} tmdbId={item.id} />
+              </Suspense>
+            </section>
           </div>
         </div>
       </div>
@@ -172,6 +187,17 @@ function DetailsView({ item }: { item: MediaDetails }) {
           </ul>
         </section>
       )}
+
+      <section aria-labelledby="reviews-heading" className="mx-auto mt-12 max-w-6xl px-4">
+        <h2 id="reviews-heading" className="mb-4 text-xl font-semibold">
+          WatchNest reviews
+        </h2>
+        <div className="max-w-3xl">
+          <Suspense fallback={<div className="h-24 animate-pulse rounded-lg bg-zinc-800" aria-hidden />}>
+            <TitleReviews mediaType={item.mediaType} tmdbId={item.id} />
+          </Suspense>
+        </div>
+      </section>
     </article>
   );
 }
