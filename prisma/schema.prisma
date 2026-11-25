@@ -81,3 +81,13 @@ model Review {
   @@unique([userId, tmdbId, mediaType])
   @@index([tmdbId, mediaType])
 }
+
+// One row per rate-limited event (failed login, sign-up). The key is a hash,
+// so raw IP addresses and emails are never stored here.
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}

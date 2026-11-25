@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { TitleReviews } from "@/components/library/TitleReviews";
 import { UserActivityPanel } from "@/components/library/UserActivityPanel";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { absoluteUrl } from "@/lib/site";
 import { getDetails } from "@/lib/tmdb/tmdb";
 import type { MediaDetails, MediaType } from "@/lib/tmdb/types";
 import { mediaPath, parseMediaId, tmdbImage } from "@/lib/tmdb/urls";
@@ -65,6 +67,7 @@ function DetailsView({ item }: { item: MediaDetails }) {
 
   return (
     <article>
+      <JsonLd data={structuredData(item)} />
       <div className="relative">
         {backdrop && (
           <div className="absolute inset-0 -z-10 h-80 overflow-hidden sm:h-[28rem]">
@@ -200,6 +203,27 @@ function DetailsView({ item }: { item: MediaDetails }) {
       </section>
     </article>
   );
+}
+
+// schema.org Movie / TVSeries. TMDB's score is left out on purpose: Google
+// only allows aggregateRating for ratings collected on the site itself.
+function structuredData(item: MediaDetails) {
+  const isMovie = item.mediaType === "movie";
+  const people = (names: string[]) => names.map((name) => ({ "@type": "Person", name }));
+  return {
+    "@context": "https://schema.org",
+    "@type": isMovie ? "Movie" : "TVSeries",
+    name: item.title,
+    url: absoluteUrl(mediaPath(item.mediaType, item.id, item.title)),
+    description: item.overview || undefined,
+    image: tmdbImage(item.posterPath, "w500") ?? undefined,
+    genre: item.genres,
+    [isMovie ? "datePublished" : "startDate"]: item.releaseDate ?? undefined,
+    [isMovie ? "director" : "creator"]: people(item.creators),
+    actor: people(item.cast.slice(0, 5).map((c) => c.name)),
+    ...(isMovie && item.runtime ? { duration: `PT${item.runtime}M` } : {}),
+    ...(!isMovie && item.seasons ? { numberOfSeasons: item.seasons } : {}),
+  };
 }
 
 function DetailsSkeleton() {

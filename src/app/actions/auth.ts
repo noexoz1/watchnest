@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { createSession, deleteSession } from "@/lib/auth/session";
+import { clearHits, clientIp, LIMITS, recordHit, retryAfterMinutes } from "@/lib/security/rate-limit";
 import { loginSchema, registerSchema, type AuthFormState } from "@/lib/validation/auth";
 
 // Used when the email is unknown, so a failed login takes the same time
@@ -21,6 +22,12 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   }
   const { username, email, password } = parsed.data;
+
+  const registerKey = `register:ip:${await clientIp()}`;
+  const wait = await retryAfterMinutes(registerKey, LIMITS.registerPerIp);
+  if (wait > 0) {
+    return { message: `Too many new accounts from your network. Try again in ${wait} minutes.`, values };
+  }
 
   const existing = await db.user.findFirst({
     where: { OR: [{ email }, { username }] },
@@ -39,6 +46,7 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
   const user = await db.user.create({
     data: { username, email, passwordHash: await hashPassword(password) },
   });
+  await recordHit(registerKey);
   await createSession(user.id);
   redirect("/profile");
 }
@@ -51,13 +59,27 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   }
   const { email, password } = parsed.data;
 
+  // Checked before the password, so a locked-out attacker learns nothing new.
+  const emailKey = `login:email:${email}`;
+  const ipKey = `login:ip:${await clientIp()}`;
+  const wait = Math.max(
+    await retryAfterMinutes(emailKey, LIMITS.loginPerEmail),
+    await retryAfterMinutes(ipKey, LIMITS.loginPerIp),
+  );
+  if (wait > 0) {
+    return { message: `Too many failed attempts. Try again in ${wait} minutes.`, values };
+  }
+
   const user = await db.user.findUnique({ where: { email } });
   const valid = await verifyPassword(password, user?.passwordHash ?? (await DUMMY_HASH));
   if (!user || !valid) {
+    await recordHit(emailKey);
+    await recordHit(ipKey);
     // Same message for both cases so attackers can't tell which part was wrong.
     return { message: "Invalid email or password.", values };
   }
 
+  await clearHits(emailKey);
   await createSession(user.id);
   redirect("/profile");
 }

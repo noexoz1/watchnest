@@ -1,12 +1,54 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === "development";
+// HTTPS-only rules apply once the site is deployed with an https:// SITE_URL;
+// a local demo (dev or `next start`) runs on plain HTTP.
+const isHttps = (process.env.SITE_URL ?? "").startsWith("https://");
+
+// Content Security Policy: the browser only loads scripts, styles, images and
+// connections from the sources listed here, which limits what injected code
+// could do (XSS). Nonces would allow dropping 'unsafe-inline' for scripts, but
+// they force every page to render per request and disable the prerendered
+// static shell, so the nonce-free policy from the Next.js docs is used.
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "font-src 'self'",
+  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(isHttps ? ["upgrade-insecure-requests"] : []),
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  // Don't let browsers guess file types (stops some content-sniffing attacks).
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  // Older browsers' equivalent of frame-ancestors: no embedding in iframes (clickjacking).
+  { key: "X-Frame-Options", value: "DENY" },
+  // Send only the origin, not full URLs (which may contain search terms), to other sites.
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // The app never needs these device features.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+  // Tell browsers to always use HTTPS for this site (only when deployed on HTTPS).
+  ...(isHttps ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Don't advertise the framework in an "X-Powered-By" header.
+  poweredByHeader: false,
   images: {
     // Posters and photos come from TMDB's image CDN; allow only that path.
     remotePatterns: [new URL("https://image.tmdb.org/t/p/**")],
+  },
+  async headers() {
+    return [{ source: "/(.*)", headers: securityHeaders }];
   },
   turbopack: {
     rules: {

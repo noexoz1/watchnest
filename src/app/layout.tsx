@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  // Base for absolute canonical and Open Graph URLs; set SITE_URL when deployed.
-  metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
+  // Base for absolute canonical and Open Graph URLs.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "WatchNest – Track the movies and series you watch",
     template: "%s | WatchNest",
