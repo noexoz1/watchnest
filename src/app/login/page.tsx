@@ -20,7 +20,7 @@ export default function LoginPage() {
       <LoginForm />
       <p className="mt-6 text-sm text-zinc-400">
         New to WatchNest?{" "}
-        <Link href="/register" className="text-amber-400 underline-offset-4 hover:underline">
+        <Link href="/register" className="text-amber-400 underline underline-offset-4 hover:text-amber-300">
           Create an account
         </Link>
       </p>

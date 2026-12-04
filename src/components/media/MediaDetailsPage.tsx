@@ -88,7 +88,7 @@ function DetailsView({ item }: { item: MediaDetails }) {
                 className="object-cover"
               />
             ) : (
-              <div className="flex h-full items-center justify-center text-zinc-500">No poster</div>
+              <div className="flex h-full items-center justify-center text-zinc-400">No poster</div>
             )}
           </div>
 
@@ -166,7 +166,13 @@ function DetailsView({ item }: { item: MediaDetails }) {
           <h2 id="cast-heading" className="mb-4 text-xl font-semibold">
             Top cast
           </h2>
-          <ul className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
+          {/* Scrolls sideways on phones and has no links inside, so it takes keyboard
+              focus itself; arrow keys then scroll it. */}
+          <ul
+            tabIndex={0}
+            aria-labelledby="cast-heading"
+            className="-mx-4 flex gap-4 overflow-x-auto rounded-md px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6"
+          >
             {item.cast.map((person) => {
               const photo = tmdbImage(person.profilePath, "w185");
               return (

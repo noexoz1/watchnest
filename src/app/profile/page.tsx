@@ -99,7 +99,14 @@ async function ProfileContent() {
               const poster = tmdbImage(review.posterPath, "w185");
               return (
                 <li key={review.id} className="flex gap-4 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
-                  <Link href={href} className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded bg-zinc-800">
+                  {/* Same destination as the title link next to it, so it is hidden from
+                      keyboard and screen readers to avoid a duplicate, unnamed link. */}
+                  <Link
+                    href={href}
+                    tabIndex={-1}
+                    aria-hidden
+                    className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded bg-zinc-800"
+                  >
                     {poster && <Image src={poster} alt="" fill sizes="56px" className="object-cover" />}
                   </Link>
                   <div className="min-w-0">
@@ -139,7 +146,7 @@ function EmptyState({ text }: { text: string }) {
   return (
     <p className="rounded-lg border border-dashed border-zinc-800 p-6 text-sm text-zinc-400">
       {text}{" "}
-      <Link href="/search" className="text-amber-400 underline-offset-4 hover:underline">
+      <Link href="/search" className="text-amber-400 underline underline-offset-4 hover:text-amber-300">
         Find something to watch
       </Link>
     </p>

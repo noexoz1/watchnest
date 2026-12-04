@@ -22,7 +22,7 @@ export default function RegisterPage() {
       <RegisterForm />
       <p className="mt-6 text-sm text-zinc-400">
         Already have an account?{" "}
-        <Link href="/login" className="text-amber-400 underline-offset-4 hover:underline">
+        <Link href="/login" className="text-amber-400 underline underline-offset-4 hover:text-amber-300">
           Log in
         </Link>
       </p>

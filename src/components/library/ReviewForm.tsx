@@ -69,7 +69,7 @@ export function ReviewForm({
             className="rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/40"
             placeholder="What did you think?"
           />
-          <p id="review-text-count" className="text-right text-xs text-zinc-500">
+          <p id="review-text-count" className="text-right text-xs text-zinc-400">
             {text.length}/1000
           </p>
           {state?.fieldErrors?.text && <p className="text-sm text-red-400">{state.fieldErrors.text[0]}</p>}
@@ -87,7 +87,7 @@ export function ReviewForm({
             {pending ? "" : statusText}
           </p>
         </div>
-        <p className="text-xs text-zinc-500">Rating a title also marks it as watched.</p>
+        <p className="text-xs text-zinc-400">Rating a title also marks it as watched.</p>
       </form>
 
       {existing && (

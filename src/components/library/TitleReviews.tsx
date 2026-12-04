@@ -24,7 +24,7 @@ export async function TitleReviews({ mediaType, tmdbId }: { mediaType: MediaType
             </div>
             {/* React escapes this text, so HTML or scripts in a review are shown as plain text (XSS protection). */}
             {review.text && <p className="mt-2 whitespace-pre-line text-sm text-zinc-300">{review.text}</p>}
-            <p className="mt-2 text-xs text-zinc-500">
+            <p className="mt-2 text-xs text-zinc-400">
               <time dateTime={review.updatedAt.toISOString()}>
                 {review.updatedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
               </time>

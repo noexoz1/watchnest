@@ -21,7 +21,7 @@ export function MediaCard({ item }: { item: MediaSummary }) {
             className="object-cover transition duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full items-center justify-center p-2 text-center text-sm text-zinc-500">
+          <div className="flex h-full items-center justify-center p-2 text-center text-sm text-zinc-400">
             No poster
           </div>
         )}
@@ -32,9 +32,9 @@ export function MediaCard({ item }: { item: MediaSummary }) {
         )}
       </div>
       <div>
-        <h3 className="line-clamp-2 text-sm font-medium group-hover:text-amber-400">
-          {item.title}
-        </h3>
+        {/* Not a heading: a page of 20 cards would flood screen readers' heading list,
+            and the cards appear under both h1 and h2 sections. */}
+        <p className="line-clamp-2 text-sm font-medium group-hover:text-amber-400">{item.title}</p>
         <p className="text-xs text-zinc-400">
           {item.mediaType === "movie" ? "Movie" : "Series"}
           {item.year && ` · ${item.year}`}

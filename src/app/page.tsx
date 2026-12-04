@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MediaGridSkeleton, MediaRow } from "@/components/media/MediaRow";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { getCurrentUser } from "@/lib/auth/session";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { getPopular, getTrending } from "@/lib/tmdb/tmdb";
 
@@ -30,16 +31,11 @@ export default function Home() {
         <p className="mt-4 max-w-xl text-zinc-400 sm:text-lg">
           Search millions of titles, build your watchlist, and rate what you&apos;ve seen.
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            href="/register"
-            className="rounded-md bg-amber-400 px-5 py-3 font-medium text-zinc-950 hover:bg-amber-300"
-          >
-            Get started
-          </Link>
-          <Link href="/login" className="rounded-md border border-zinc-700 px-5 py-3 hover:bg-zinc-800">
-            I already have an account
-          </Link>
+        <div className="mt-6 flex min-h-12 flex-wrap gap-3">
+          {/* Depends on the session, so it streams in; the rest of the page stays static. */}
+          <Suspense fallback={null}>
+            <HeroActions />
+          </Suspense>
         </div>
       </section>
 
@@ -53,6 +49,36 @@ export default function Home() {
         <PopularRow mediaType="tv" />
       </Suspense>
     </div>
+  );
+}
+
+const primaryButton = "rounded-md bg-amber-400 px-5 py-3 font-medium text-zinc-950 hover:bg-amber-300";
+const secondaryButton = "rounded-md border border-zinc-700 px-5 py-3 hover:bg-zinc-800";
+
+// Signed-in users get shortcuts to their lists instead of sign-up buttons.
+async function HeroActions() {
+  const user = await getCurrentUser();
+  if (user) {
+    return (
+      <>
+        <Link href="/profile" className={primaryButton}>
+          My watchlist
+        </Link>
+        <Link href="/search" className={secondaryButton}>
+          Find something to watch
+        </Link>
+      </>
+    );
+  }
+  return (
+    <>
+      <Link href="/register" className={primaryButton}>
+        Get started
+      </Link>
+      <Link href="/login" className={secondaryButton}>
+        I already have an account
+      </Link>
+    </>
   );
 }
 

@@ -12,7 +12,7 @@ export async function UserActivityPanel({ mediaType, tmdbId }: { mediaType: Medi
   if (!user) {
     return (
       <p className="text-sm text-zinc-300">
-        <Link href="/login" className="text-amber-400 underline-offset-4 hover:underline">
+        <Link href="/login" className="text-amber-400 underline underline-offset-4 hover:text-amber-300">
           Log in
         </Link>{" "}
         to add this title to your watchlist and rate it.
