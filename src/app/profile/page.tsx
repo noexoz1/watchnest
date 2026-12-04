@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth/session";
 import { fromDbMediaType, getProfileData } from "@/lib/data/library";
 import type { MediaSummary } from "@/lib/tmdb/types";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 export const metadata: Metadata = {
   title: "My profile",
@@ -15,18 +16,20 @@ export const metadata: Metadata = {
 
 export default function ProfilePage() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-12">
-      <Suspense
-        fallback={
-          <>
-            <div className="mb-8 h-9 w-48 animate-pulse rounded bg-surface-2" />
-            <MediaGridSkeleton count={6} />
-          </>
-        }
-      >
-        <ProfileContent />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="mx-auto w-full max-w-6xl px-4 py-12">
+        <Suspense
+          fallback={
+            <>
+              <div className="mb-8 h-9 w-48 animate-pulse rounded bg-surface-2" />
+              <MediaGridSkeleton count={6} />
+            </>
+          }
+        >
+          <ProfileContent />
+        </Suspense>
+      </div>
+    </PageTransition>
   );
 }
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Bebas_Neue, Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { HoverPreview } from "@/components/media/HoverPreview";
 import { TiltLayer } from "@/components/media/TiltLayer";
 import { BOOT_SCRIPT } from "@/lib/boot-script";
 import { SITE_URL } from "@/lib/site";
@@ -60,8 +61,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
-        {/* Poster tilt for every card on every page (one listener, see TiltLayer). */}
+        {/* Poster tilt and hover preview for every card on every page (one listener each). */}
         <TiltLayer />
+        <HoverPreview />
       </body>
     </html>
   );

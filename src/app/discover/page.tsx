@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { discoverMedia, getGenres } from "@/lib/tmdb/tmdb";
 import type { MediaType } from "@/lib/tmdb/types";
 import { tmdbImage } from "@/lib/tmdb/urls";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 export const metadata: Metadata = {
   title: "Discover by genre",
@@ -14,19 +15,21 @@ export const metadata: Metadata = {
 
 export default function DiscoverPage() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <h1 className="font-display text-5xl tracking-wide sm:text-6xl">Discover</h1>
-      <p className="mt-2 text-muted">Pick a genre to see its most popular, top rated and newest titles.</p>
+    <PageTransition>
+      <div className="mx-auto w-full max-w-6xl px-4 py-10">
+        <h1 className="font-display text-5xl tracking-wide sm:text-6xl">Discover</h1>
+        <p className="mt-2 text-muted">Pick a genre to see its most popular, top rated and newest titles.</p>
 
-      <div className="mt-10 flex flex-col gap-12">
-        <Suspense fallback={<TilesSkeleton />}>
-          <GenreTiles mediaType="movie" />
-        </Suspense>
-        <Suspense fallback={<TilesSkeleton />}>
-          <GenreTiles mediaType="tv" />
-        </Suspense>
+        <div className="mt-10 flex flex-col gap-12">
+          <Suspense fallback={<TilesSkeleton />}>
+            <GenreTiles mediaType="movie" />
+          </Suspense>
+          <Suspense fallback={<TilesSkeleton />}>
+            <GenreTiles mediaType="tv" />
+          </Suspense>
+        </div>
       </div>
-    </div>
+    </PageTransition>
   );
 }
 
@@ -55,7 +58,7 @@ async function GenreTiles({ mediaType }: { mediaType: MediaType }) {
       </h2>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {genres.map((genre, i) => (
-          <li key={genre.id}>
+          <li key={genre.id} data-reveal>
             <Link
               href={`/discover/${mediaType}/${genre.slug}`}
               className="group relative flex aspect-video items-end overflow-hidden rounded-xl bg-surface-2 p-3 focus-visible:ring-2 focus-visible:ring-focus"

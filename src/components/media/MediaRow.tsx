@@ -19,7 +19,7 @@ export function MediaRow({
   noMorph?: Set<string>;
 }) {
   return (
-    <section aria-labelledby={`${slugId(title)}-heading`} className="flex flex-col gap-1">
+    <section data-reveal aria-labelledby={`${slugId(title)}-heading`} className="flex flex-col gap-1">
       <h2 id={`${slugId(title)}-heading`} className="font-display text-3xl tracking-wide sm:text-4xl">
         {title}
       </h2>
@@ -41,7 +41,7 @@ export function MediaGrid({ items, priority = false }: { items: MediaSummary[]; 
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
       {items.map((item, i) => (
-        <li key={`${item.mediaType}-${item.id}`}>
+        <li key={`${item.mediaType}-${item.id}`} data-reveal>
           <MediaCard item={item} sizes={GRID_SIZES} priority={priority && i < 4} />
         </li>
       ))}

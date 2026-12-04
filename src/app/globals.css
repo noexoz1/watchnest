@@ -97,6 +97,35 @@ body {
     }
   }
 
+  /* Feedback: a check mark that pops in, and a ring that spreads out once. */
+  --animate-pop: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  --animate-ring: ring 0.6s ease-out both;
+  /* Hover preview grows from the size of the card it belongs to (--from). */
+  --animate-preview-in: preview-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes pop {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+  @keyframes ring {
+    from {
+      transform: scale(1);
+      opacity: 0.7;
+    }
+    to {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+  @keyframes preview-in {
+    from {
+      transform: scale(var(--from, 0.6));
+      opacity: 0;
+    }
+  }
+
   /* Platforms menu: the panel unfolds from the button, then the rows follow
      one after another (--i is the row number). */
   --animate-menu-in: menu-in 0.16s ease-out both;
@@ -207,6 +236,59 @@ body {
 /* Clicks during the short animation still reach the new page. */
 ::view-transition {
   pointer-events: none;
+}
+
+/* Page changes: the old page leaves quickly, the new one rises in a moment
+   later (a fast exit doesn't compete with the content that's arriving). */
+::view-transition-old(.page-exit) {
+  animation: 120ms ease-in both vt-fade reverse;
+}
+::view-transition-new(.page-enter) {
+  animation:
+    260ms ease-out 100ms both vt-fade,
+    420ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-rise;
+}
+/* Same page, new list (another sort, tab or page number): a plain crossfade.
+   Posters that are in both lists move to their new spot (the morph above). */
+::view-transition-old(.grid-exit) {
+  animation: 150ms ease-in both vt-fade reverse;
+}
+::view-transition-new(.grid-enter) {
+  animation: 250ms ease-out 80ms both vt-fade;
+}
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+@keyframes vt-rise {
+  from {
+    transform: translateY(14px);
+  }
+}
+
+/* Rows and grid cards rise into place as they scroll into view. Pure CSS (scroll-driven
+   animation): no JavaScript and nothing runs while the page isn't scrolling.
+   Browsers without it simply show the content; anything already on screen at
+   load is past the animation's end, so it shows right away too. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal] {
+      animation: reveal linear both;
+      animation-timeline: view(block);
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+/* Movement only, no fade: a card resting at the bottom edge of the screen would
+   otherwise stay half-transparent, and its text would fail the contrast check
+   (Lighthouse flagged exactly that). */
+@keyframes reveal {
+  from {
+    translate: 0 48px;
+    scale: 0.96;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

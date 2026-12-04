@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { MediaGrid, MediaGridSkeleton } from "@/components/media/MediaRow";
 import { Pagination } from "@/components/media/Pagination";
 import { searchMedia } from "@/lib/tmdb/tmdb";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 export const metadata: Metadata = {
   title: "Search",
@@ -12,18 +13,20 @@ export const metadata: Metadata = {
 
 export default function SearchPage(props: PageProps<"/search">) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <Suspense
-        fallback={
-          <>
-            <h1 className="mb-6 text-2xl font-semibold">Searching…</h1>
-            <MediaGridSkeleton />
-          </>
-        }
-      >
-        <SearchResults searchParams={props.searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="mx-auto w-full max-w-6xl px-4 py-10">
+        <Suspense
+          fallback={
+            <>
+              <h1 className="mb-6 text-2xl font-semibold">Searching…</h1>
+              <MediaGridSkeleton />
+            </>
+          }
+        >
+          <SearchResults searchParams={props.searchParams} />
+        </Suspense>
+      </div>
+    </PageTransition>
   );
 }
 

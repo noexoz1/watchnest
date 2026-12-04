@@ -14,6 +14,7 @@ import { MediaRow } from "./MediaRow";
 import { posterTransitionName } from "./MediaCard";
 import { TrailerButton } from "./TrailerButton";
 import { WhereToWatch } from "./WhereToWatch";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 // Shared by /movie/[slug] and /tv/[slug].
 
@@ -49,9 +50,11 @@ export async function detailsMetadata(mediaType: MediaType, params: Params): Pro
 
 export function MediaDetailsPage({ mediaType, params }: { mediaType: MediaType; params: Params }) {
   return (
-    <Suspense fallback={<DetailsSkeleton />}>
-      <DetailsContent mediaType={mediaType} params={params} />
-    </Suspense>
+    <PageTransition>
+      <Suspense fallback={<DetailsSkeleton />}>
+        <DetailsContent mediaType={mediaType} params={params} />
+      </Suspense>
+    </PageTransition>
   );
 }
 
@@ -190,7 +193,7 @@ function DetailsView({ item }: { item: MediaDetails }) {
       </div>
 
       {item.cast.length > 0 && (
-        <section aria-labelledby="cast-heading" className="mx-auto max-w-6xl px-4">
+        <section data-reveal aria-labelledby="cast-heading" className="mx-auto max-w-6xl px-4">
           <h2 id="cast-heading" className="mb-4 font-display text-3xl tracking-wide sm:text-4xl">
             Top cast
           </h2>
@@ -231,7 +234,7 @@ function DetailsView({ item }: { item: MediaDetails }) {
         </div>
       )}
 
-      <section aria-labelledby="reviews-heading" className="mx-auto mt-12 max-w-6xl px-4">
+      <section data-reveal aria-labelledby="reviews-heading" className="mx-auto mt-12 max-w-6xl px-4">
         <h2 id="reviews-heading" className="mb-4 font-display text-3xl tracking-wide sm:text-4xl">
           WatchNest reviews
         </h2>

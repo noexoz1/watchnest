@@ -34,7 +34,7 @@ export function MediaCard({
   // a link is invalid HTML and confuses keyboard and screen-reader users.
   // `group/card` is the hover area for both; `group` (the link) handles focus.
   return (
-    <div className="group/card relative">
+    <div className="group/card relative" data-preview={previewData(item)}>
       <IntentLink
         href={mediaPath(item.mediaType, item.id, item.title)}
         className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus"
@@ -90,4 +90,34 @@ function PosterTransition({ name, children }: { name: string | null; children: R
       {children}
     </ViewTransition>
   );
+}
+
+/**
+ * What the hover preview shows (see HoverPreview), stored on the card so the
+ * preview needs no extra request. The summary is shortened to keep pages light.
+ */
+export type PreviewData = {
+  id: number;
+  mediaType: MediaType;
+  title: string;
+  meta: string;
+  rating: number;
+  overview: string;
+  backdrop: string | null;
+  href: string;
+};
+
+function previewData(item: MediaSummary) {
+  const overview = item.overview.length > 200 ? `${item.overview.slice(0, 197).trimEnd()}…` : item.overview;
+  const data: PreviewData = {
+    id: item.id,
+    mediaType: item.mediaType,
+    title: item.title,
+    meta: [item.mediaType === "movie" ? "Movie" : "Series", item.year].filter(Boolean).join(" · "),
+    rating: item.voteAverage,
+    overview,
+    backdrop: tmdbImage(item.backdropPath ?? item.posterPath, item.backdropPath ? "w780" : "w342"),
+    href: mediaPath(item.mediaType, item.id, item.title),
+  };
+  return JSON.stringify(data);
 }

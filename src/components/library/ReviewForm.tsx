@@ -20,6 +20,8 @@ export function ReviewForm({
   // The form remounts after each save (see UserActivityPanel), so an untouched
   // form with an existing review means the latest save went through.
   const [dirty, setDirty] = useState(false);
+  // Mouse preview of a rating: boxes up to the hovered number light up softly.
+  const [hovered, setHovered] = useState(0);
   const statusText = state?.message ?? (existing && !dirty ? "✓ Saved" : "");
   const statusOk = state ? state.ok : true;
 
@@ -31,9 +33,9 @@ export function ReviewForm({
 
         <fieldset aria-describedby={state?.fieldErrors?.rating ? "rating-error" : undefined}>
           <legend className="mb-2 text-sm font-medium">Your rating</legend>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5" onMouseLeave={() => setHovered(0)}>
             {RATINGS.map((n) => (
-              <label key={n} className="cursor-pointer">
+              <label key={n} className="cursor-pointer" onMouseEnter={() => setHovered(n)}>
                 <input
                   type="radio"
                   name="rating"
@@ -41,7 +43,11 @@ export function ReviewForm({
                   defaultChecked={existing?.rating === n}
                   className="peer sr-only"
                 />
-                <span className="flex h-9 w-9 items-center justify-center rounded-md border border-line-strong text-sm peer-checked:border-accent peer-checked:bg-accent peer-checked:font-semibold peer-checked:text-on-accent peer-focus-visible:ring-2 peer-focus-visible:ring-focus hover:bg-surface-2 peer-checked:hover:bg-accent-hover">
+                <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-md border text-sm motion-safe:transition motion-safe:active:scale-90 peer-checked:border-accent peer-checked:bg-accent peer-checked:font-semibold peer-checked:text-on-accent peer-checked:motion-safe:animate-pop peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-checked:hover:bg-accent-hover ${
+                    n <= hovered ? "border-accent bg-accent/20" : "border-line-strong hover:bg-surface-2"
+                  }`}
+                >
                   {n}
                 </span>
               </label>
@@ -79,7 +85,7 @@ export function ReviewForm({
           <button
             type="submit"
             disabled={pending}
-            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+            className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60 motion-safe:transition motion-safe:active:scale-95"
           >
             {pending ? "Saving…" : existing ? "Update review" : "Save review"}
           </button>

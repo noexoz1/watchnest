@@ -11,6 +11,8 @@ import { findPlatform, getPlatforms } from "@/lib/tmdb/platforms";
 import { discoverMedia } from "@/lib/tmdb/tmdb";
 import type { DiscoverSort, MediaType } from "@/lib/tmdb/types";
 import { tmdbImage } from "@/lib/tmdb/urls";
+import { ListTransition } from "@/components/motion/ListTransition";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 // "What's on Netflix?": the titles included in one streaming subscription in
 // Turkey. Movies or series, by popularity, release date or rating. Like the
@@ -43,14 +45,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function PlatformPage({ params, searchParams }: Props) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <Suspense fallback={<div className="h-44" aria-hidden />}>
-        <PlatformHeader params={params} />
-      </Suspense>
-      <Suspense fallback={<MediaGridSkeleton />}>
-        <PlatformResults params={params} searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="mx-auto w-full max-w-6xl px-4 py-10">
+        <Suspense fallback={<div className="h-44" aria-hidden />}>
+          <PlatformHeader params={params} />
+        </Suspense>
+        <Suspense fallback={<MediaGridSkeleton />}>
+          <PlatformResults params={params} searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -143,11 +147,13 @@ async function PlatformResults({ params, searchParams }: Pick<Props, "params" | 
         </p>
       )}
 
-      {results.length > 0 ? (
-        <MediaGrid items={results} priority />
-      ) : (
-        <p className="text-muted">Nothing found on this page.</p>
-      )}
+      <ListTransition listKey={`${platform.slug}-${mediaType}-${sort}-${page}`}>
+        {results.length > 0 ? (
+          <MediaGrid items={results} priority />
+        ) : (
+          <p className="text-muted">Nothing found on this page.</p>
+        )}
+      </ListTransition>
       <Pagination pathname={pathname} query={filters(mediaType, sort)} page={page} totalPages={totalPages} />
 
       {/* TMDB's availability data comes from JustWatch, which must be credited. */}

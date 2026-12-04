@@ -8,6 +8,8 @@ import { discoverMedia, getGenres } from "@/lib/tmdb/tmdb";
 import type { DiscoverSort, Genre, MediaType } from "@/lib/tmdb/types";
 import { ChipScroller } from "@/components/discover/ChipScroller";
 import { FilterTabs, parsePage, parseSort, SORT_LABELS } from "@/components/discover/FilterTabs";
+import { ListTransition } from "@/components/motion/ListTransition";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 // One page per genre, e.g. /discover/movie/science-fiction. The genre is part
 // of the path (not ?genre=878) so each genre is a real, indexable page with
@@ -49,14 +51,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function GenrePage({ params, searchParams }: Props) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <Suspense fallback={<div className="h-40" aria-hidden />}>
-        <GenreHeader params={params} />
-      </Suspense>
-      <Suspense fallback={<MediaGridSkeleton />}>
-        <GenreResults params={params} searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="mx-auto w-full max-w-6xl px-4 py-10">
+        <Suspense fallback={<div className="h-40" aria-hidden />}>
+          <GenreHeader params={params} />
+        </Suspense>
+        <Suspense fallback={<MediaGridSkeleton />}>
+          <GenreResults params={params} searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -119,11 +123,13 @@ async function GenreResults({ params, searchParams }: Pick<Props, "params" | "se
         <p className="text-sm text-muted">{totalResults.toLocaleString("en-US")} titles</p>
       </div>
 
-      {results.length > 0 ? (
-        <MediaGrid items={results} priority />
-      ) : (
-        <p className="text-muted">No titles found on this page.</p>
-      )}
+      <ListTransition listKey={`${genre.slug}-${sort}-${page}`}>
+        {results.length > 0 ? (
+          <MediaGrid items={results} priority />
+        ) : (
+          <p className="text-muted">No titles found on this page.</p>
+        )}
+      </ListTransition>
       <Pagination
         pathname={pathname}
         query={sort === "popular" ? {} : { sort }}

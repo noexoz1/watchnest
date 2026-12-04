@@ -7,10 +7,11 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { getCurrentUser } from "@/lib/auth/session";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import { getPopular, getTrending } from "@/lib/tmdb/tmdb";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 export default function Home() {
   return (
-    <>
+    <PageTransition>
       <IntroSplash />
       {/* Tells search engines the site has a search page (enables a search box in results). */}
       <JsonLd
@@ -49,7 +50,7 @@ export default function Home() {
           <PopularRow mediaType="tv" />
         </Suspense>
       </div>
-    </>
+    </PageTransition>
   );
 }
 
@@ -59,6 +60,7 @@ async function VisitorPitch() {
   if (user) return null;
   return (
     <section
+      data-reveal
       aria-labelledby="pitch-heading"
       className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
     >
