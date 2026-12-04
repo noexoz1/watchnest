@@ -1,12 +1,23 @@
 import Image from "next/image";
-import type { WatchProvider, WatchProviders } from "@/lib/tmdb/types";
+import { Suspense } from "react";
+import type { MediaType, WatchProvider, WatchProviders } from "@/lib/tmdb/types";
 import { tmdbImage } from "@/lib/tmdb/urls";
+import { NotAvailable, ReleaseInfo } from "./ReleaseInfo";
 
 const REGION_NAMES: Record<string, string> = { TR: "Turkey" };
 
 // Streaming, rental and purchase options in one country. TMDB gets this data
 // from JustWatch, and its terms require crediting JustWatch wherever it is shown.
-export function WhereToWatch({ providers }: { providers: WatchProviders | null }) {
+// Titles not out yet, or just out in cinemas, get a release box first (ReleaseInfo).
+export function WhereToWatch({
+  providers,
+  mediaType,
+  releaseDate,
+}: {
+  providers: WatchProviders | null;
+  mediaType: MediaType;
+  releaseDate: string | null;
+}) {
   const region = REGION_NAMES[providers?.region ?? ""] ?? providers?.region;
 
   return (
@@ -14,7 +25,10 @@ export function WhereToWatch({ providers }: { providers: WatchProviders | null }
       <h2 id="watch-heading" className="mb-3 font-semibold">
         Where to watch{region ? ` in ${region}` : ""}
       </h2>
-      {providers ? (
+      <Suspense fallback={providers ? null : <NotAvailable />}>
+        <ReleaseInfo mediaType={mediaType} releaseDate={releaseDate} hasProviders={providers !== null} />
+      </Suspense>
+      {providers && (
         <>
           <div className="flex flex-col gap-3">
             <ProviderGroup label="Stream" list={providers.stream} />
@@ -22,19 +36,27 @@ export function WhereToWatch({ providers }: { providers: WatchProviders | null }
             <ProviderGroup label="Buy" list={providers.buy} />
           </div>
           <p className="mt-3 text-xs text-muted">
-            <a href={providers.link} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+            <a
+              href={providers.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
               See all options on TMDB
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
             {" · "}Data from{" "}
-            <a href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+            <a
+              href="https://www.justwatch.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
               JustWatch
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </p>
         </>
-      ) : (
-        <p className="text-sm text-muted">Not available to stream, rent or buy here right now.</p>
       )}
     </section>
   );

@@ -184,7 +184,7 @@ function DetailsView({ item }: { item: MediaDetails }) {
               <dd>{item.status}</dd>
             </dl>
 
-            <WhereToWatch providers={item.watchProviders} />
+            <WhereToWatch providers={item.watchProviders} mediaType={item.mediaType} releaseDate={item.releaseDate} />
 
             <section
               aria-labelledby="your-activity-heading"
