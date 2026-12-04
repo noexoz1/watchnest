@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, ViewTransition } from "react";
 import { TitleReviews } from "@/components/library/TitleReviews";
@@ -8,7 +9,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl } from "@/lib/site";
 import { getDetails } from "@/lib/tmdb/tmdb";
 import type { MediaDetails, MediaType } from "@/lib/tmdb/types";
-import { mediaPath, parseMediaId, tmdbImage } from "@/lib/tmdb/urls";
+import { mediaPath, parseMediaId, slugify, tmdbImage } from "@/lib/tmdb/urls";
 import { MediaRow } from "./MediaRow";
 import { posterTransitionName } from "./MediaCard";
 import { TrailerButton } from "./TrailerButton";
@@ -113,9 +114,15 @@ function DetailsView({ item }: { item: MediaDetails }) {
 
             {item.genres.length > 0 && (
               <ul className="flex flex-wrap gap-2" aria-label="Genres">
+                {/* Each genre links to its discover page (same slug rule as the genre list). */}
                 {item.genres.map((genre) => (
-                  <li key={genre} className="rounded-full border border-line-strong px-3 py-1 text-xs">
-                    {genre}
+                  <li key={genre}>
+                    <Link
+                      href={`/discover/${item.mediaType}/${slugify(genre)}`}
+                      className="block rounded-full border border-line-strong px-3 py-1 text-xs hover:border-accent hover:bg-surface-2"
+                    >
+                      {genre}
+                    </Link>
                   </li>
                 ))}
               </ul>

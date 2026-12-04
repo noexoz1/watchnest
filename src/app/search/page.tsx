@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { MediaGrid, MediaGridSkeleton } from "@/components/media/MediaRow";
+import { Pagination } from "@/components/media/Pagination";
 import { searchMedia } from "@/lib/tmdb/tmdb";
 
 export const metadata: Metadata = {
@@ -50,29 +50,7 @@ async function SearchResults({ searchParams }: Pick<PageProps<"/search">, "searc
         {totalResults === 0 ? "No titles found." : `${totalResults.toLocaleString("en-US")} titles found`}
       </p>
       {results.length > 0 && <MediaGrid items={results} priority />}
-      {totalPages > 1 && (
-        <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-4 text-sm">
-          {page > 1 && (
-            <Link
-              href={{ pathname: "/search", query: { q: query, page: page - 1 } }}
-              className="rounded-md border border-line-strong px-4 py-2 hover:bg-surface-2"
-            >
-              ← Previous
-            </Link>
-          )}
-          <span className="text-muted">
-            Page {page} of {totalPages}
-          </span>
-          {page < totalPages && (
-            <Link
-              href={{ pathname: "/search", query: { q: query, page: page + 1 } }}
-              className="rounded-md border border-line-strong px-4 py-2 hover:bg-surface-2"
-            >
-              Next →
-            </Link>
-          )}
-        </nav>
-      )}
+      <Pagination pathname="/search" query={{ q: query }} page={page} totalPages={totalPages} />
     </>
   );
 }

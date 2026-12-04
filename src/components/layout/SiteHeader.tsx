@@ -2,24 +2,42 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getPlatforms } from "@/lib/tmdb/platforms";
+import { tmdbImage } from "@/lib/tmdb/urls";
+import { PlatformsMenu } from "./PlatformsMenu";
 import { SearchBox } from "./SearchBox";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-line bg-background/80 backdrop-blur">
+    <header className="relative z-40 border-b border-line bg-background/80 backdrop-blur">
+      {/* One row on large screens. Below that: logo and account on the first row,
+          Discover, Platforms and search on the second. */}
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3"
+        className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3"
       >
         <Link href="/" className="font-display text-3xl leading-none tracking-wide">
           Watch<span className="text-accent-text">Nest</span>
         </Link>
-        {/* Full-width second row on phones, inline between logo and menu on larger screens. */}
-        <div className="order-last w-full sm:order-none sm:w-auto sm:max-w-md sm:flex-1">
-          <SearchBox />
+        <div className="order-last flex w-full items-center gap-1 lg:order-none lg:w-auto lg:flex-1">
+          <Link href="/discover" className="rounded-md px-3 py-2 text-sm hover:bg-surface-2">
+            Discover
+          </Link>
+          <Suspense
+            fallback={
+              <Link href="/platforms" className="rounded-md px-3 py-2 text-sm hover:bg-surface-2">
+                Platforms
+              </Link>
+            }
+          >
+            <Platforms />
+          </Suspense>
+          <div className="ml-2 min-w-0 flex-1 lg:ml-auto lg:max-w-sm">
+            <SearchBox />
+          </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
           <ThemeToggle />
           {/* The user menu reads the session cookie, so it streams in separately
               and the rest of the page can load instantly. */}
@@ -29,6 +47,17 @@ export function SiteHeader() {
         </div>
       </nav>
     </header>
+  );
+}
+
+// The platform list and logos come from TMDB (cached for weeks). Until they
+// arrive, the fallback above is a plain link to the platforms page.
+async function Platforms() {
+  const platforms = await getPlatforms();
+  return (
+    <PlatformsMenu
+      platforms={platforms.map((p) => ({ slug: p.slug, name: p.name, logo: tmdbImage(p.logoPath, "w92") }))}
+    />
   );
 }
 

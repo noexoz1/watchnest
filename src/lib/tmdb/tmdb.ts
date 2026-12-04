@@ -3,6 +3,8 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 import type {
+  DiscoverSort,
+  Genre,
   MediaDetails,
   MediaSummary,
   MediaType,
@@ -11,6 +13,7 @@ import type {
   WatchProvider,
   WatchProviders,
 } from "./types";
+import { slugify } from "./urls";
 
 // All TMDB calls happen on the server: the access token never reaches the
 // browser, and responses are cached so repeat visits don't hit the API again.
@@ -168,6 +171,71 @@ export async function searchMedia(query: string, page = 1): Promise<SearchResult
     totalPages: Math.min(data.total_pages, 500), // TMDB caps paging at 500
     totalResults: data.total_results,
   };
+}
+
+/** TMDB's genre list for movies or for series (the two lists differ). */
+export async function getGenres(mediaType: MediaType): Promise<Genre[]> {
+  "use cache";
+  cacheLife("weeks");
+  const data = await tmdbFetch<{ genres: { id: number; name: string }[] }>(`/genre/${mediaType}/list`);
+  return data.genres.map((g) => ({ id: g.id, name: g.name, slug: slugify(g.name) }));
+}
+
+// Minimum vote counts keep obscure titles with a handful of 10/10 votes out of
+// "Top rated", and unannounced or obscure titles out of "Newest". A platform's
+// catalogue is already curated, so its "Newest" needs only a few votes: new
+// originals haven't collected many yet.
+const SORTS: Record<DiscoverSort, (mediaType: MediaType, filter: DiscoverFilter) => Record<string, string>> = {
+  popular: () => ({ sort_by: "popularity.desc" }),
+  top: (t) => ({ sort_by: "vote_average.desc", "vote_count.gte": t === "movie" ? "1000" : "300" }),
+  new: (t, filter) => ({
+    sort_by: t === "movie" ? "primary_release_date.desc" : "first_air_date.desc",
+    "vote_count.gte": filter.platform ? "5" : "50",
+  }),
+};
+
+/** What to list: titles of one genre, or titles included in one streaming subscription. */
+export type DiscoverFilter = { genre?: number; platform?: number };
+
+/** One page (20 titles) of a genre or a platform, in the chosen order. */
+export async function discoverMedia(
+  mediaType: MediaType,
+  filter: DiscoverFilter,
+  sort: DiscoverSort,
+  page = 1,
+): Promise<SearchResults> {
+  "use cache";
+  cacheLife("hours");
+  const data = await tmdbFetch<RawPage>(`/discover/${mediaType}`, {
+    include_adult: "false",
+    page: String(page),
+    ...(filter.genre ? { with_genres: String(filter.genre) } : {}),
+    // "flatrate" = included in the subscription, not rented or bought separately.
+    ...(filter.platform
+      ? {
+          with_watch_providers: String(filter.platform),
+          watch_region: WATCH_REGION,
+          with_watch_monetization_types: "flatrate",
+        }
+      : {}),
+    ...SORTS[sort](mediaType, filter),
+  });
+  return {
+    results: data.results.map((item) => toSummary(item, mediaType)),
+    page: data.page,
+    totalPages: Math.min(data.total_pages, 500), // TMDB caps paging at 500
+    totalResults: data.total_results,
+  };
+}
+
+/** Logos for the given streaming services in Turkey, keyed by TMDB provider id. */
+export async function getProviderLogos(): Promise<Record<number, string | null>> {
+  "use cache";
+  cacheLife("weeks");
+  const data = await tmdbFetch<{ results: RawProvider[] }>("/watch/providers/movie", {
+    watch_region: WATCH_REGION,
+  });
+  return Object.fromEntries(data.results.map((p) => [p.provider_id, p.logo_path]));
 }
 
 /** Details for one title, or null if TMDB doesn't know the id. */

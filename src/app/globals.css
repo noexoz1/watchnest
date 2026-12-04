@@ -96,6 +96,24 @@ body {
       transform: none;
     }
   }
+
+  /* Platforms menu: the panel unfolds from the button, then the rows follow
+     one after another (--i is the row number). */
+  --animate-menu-in: menu-in 0.16s ease-out both;
+  --animate-menu-item: menu-item 0.25s ease-out calc(var(--i, 0) * 25ms) both;
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+  }
+  @keyframes menu-item {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+  }
 }
 
 /* Home page intro: hidden unless BOOT_SCRIPT set data-intro on <html>. */

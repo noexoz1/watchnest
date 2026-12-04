@@ -67,3 +67,13 @@ export type SearchResults = {
   totalPages: number;
   totalResults: number;
 };
+
+export type Genre = {
+  id: number;
+  name: string;
+  /** URL segment, e.g. "science-fiction" in /discover/movie/science-fiction. */
+  slug: string;
+};
+
+/** Orderings offered on the genre pages. */
+export type DiscoverSort = "popular" | "top" | "new";
