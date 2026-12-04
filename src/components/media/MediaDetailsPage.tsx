@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { TitleReviews } from "@/components/library/TitleReviews";
 import { UserActivityPanel } from "@/components/library/UserActivityPanel";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -9,6 +9,10 @@ import { absoluteUrl } from "@/lib/site";
 import { getDetails } from "@/lib/tmdb/tmdb";
 import type { MediaDetails, MediaType } from "@/lib/tmdb/types";
 import { mediaPath, parseMediaId, tmdbImage } from "@/lib/tmdb/urls";
+import { MediaRow } from "./MediaRow";
+import { posterTransitionName } from "./MediaCard";
+import { TrailerButton } from "./TrailerButton";
+import { WhereToWatch } from "./WhereToWatch";
 
 // Shared by /movie/[slug] and /tv/[slug].
 
@@ -71,7 +75,9 @@ function DetailsView({ item }: { item: MediaDetails }) {
       <div className="relative">
         {backdrop && (
           <div className="absolute inset-0 -z-10 h-80 overflow-hidden sm:h-[28rem]">
-            <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover opacity-30" />
+            {/* Preloaded as well as the poster: on phones this wide, faded image is the
+                largest thing on screen, so it counts as the page's main paint (LCP). */}
+            <Image src={backdrop} alt="" fill preload sizes="100vw" className="object-cover opacity-30" />
             <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
           </div>
         )}
@@ -80,20 +86,24 @@ function DetailsView({ item }: { item: MediaDetails }) {
           {/* sm:self-start: in the side-by-side layout a flex item stretches to the
               row's height by default. Signed-in users get a taller column (rating +
               review form), which stretched the poster into a tall, blurry crop. */}
-          <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-2xl sm:mx-0 sm:w-64 sm:self-start">
-            {poster ? (
-              <Image
-                src={poster}
-                alt={`Poster of ${item.title}`}
-                fill
-                priority
-                sizes="(min-width: 640px) 256px, 192px"
-                className="object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-muted">No poster</div>
-            )}
-          </div>
+          {/* Same transition name as the card that was clicked: the poster grows
+              from the card into this spot (see MediaCard). */}
+          <ViewTransition name={posterTransitionName(item.mediaType, item.id)} share="morph" default="none">
+            <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-2xl sm:mx-0 sm:w-64 sm:self-start">
+              {poster ? (
+                <Image
+                  src={poster}
+                  alt={`Poster of ${item.title}`}
+                  fill
+                  preload
+                  sizes="(min-width: 640px) 256px, 192px"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-muted">No poster</div>
+              )}
+            </div>
+          </ViewTransition>
 
           <div className="flex flex-col gap-4">
             <div>
@@ -119,6 +129,12 @@ function DetailsView({ item }: { item: MediaDetails }) {
             )}
 
             {item.tagline && <p className="italic text-subtle">“{item.tagline}”</p>}
+
+            {item.trailer && (
+              <div>
+                <TrailerButton trailer={item.trailer} title={item.title} />
+              </div>
+            )}
 
             <section aria-labelledby="overview-heading">
               <h2 id="overview-heading" className="mb-1 font-semibold">
@@ -148,6 +164,8 @@ function DetailsView({ item }: { item: MediaDetails }) {
               <dd>{item.status}</dd>
             </dl>
 
+            <WhereToWatch providers={item.watchProviders} />
+
             <section
               aria-labelledby="your-activity-heading"
               className="mt-2 max-w-xl rounded-lg border border-line bg-surface/60 p-4"
@@ -166,7 +184,7 @@ function DetailsView({ item }: { item: MediaDetails }) {
 
       {item.cast.length > 0 && (
         <section aria-labelledby="cast-heading" className="mx-auto max-w-6xl px-4">
-          <h2 id="cast-heading" className="mb-4 text-xl font-semibold">
+          <h2 id="cast-heading" className="mb-4 font-display text-3xl tracking-wide sm:text-4xl">
             Top cast
           </h2>
           {/* Scrolls sideways on phones and has no links inside, so it takes keyboard
@@ -200,8 +218,14 @@ function DetailsView({ item }: { item: MediaDetails }) {
         </section>
       )}
 
+      {item.recommendations.length > 0 && (
+        <div className="mx-auto mt-12 max-w-6xl px-4">
+          <MediaRow title="More like this" items={item.recommendations} />
+        </div>
+      )}
+
       <section aria-labelledby="reviews-heading" className="mx-auto mt-12 max-w-6xl px-4">
-        <h2 id="reviews-heading" className="mb-4 text-xl font-semibold">
+        <h2 id="reviews-heading" className="mb-4 font-display text-3xl tracking-wide sm:text-4xl">
           WatchNest reviews
         </h2>
         <div className="max-w-3xl">

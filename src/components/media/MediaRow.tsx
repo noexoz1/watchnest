@@ -9,10 +9,14 @@ export function MediaRow({
   title,
   items,
   priority = false,
+  noMorph,
 }: {
   title: string;
   items: MediaSummary[];
   priority?: boolean;
+  /** Keys ("movie-27205") of titles already shown higher on the page: their
+      cards skip the poster morph, since transition names must be unique. */
+  noMorph?: Set<string>;
 }) {
   return (
     <section aria-labelledby={`${slugId(title)}-heading`} className="flex flex-col gap-1">
@@ -20,11 +24,14 @@ export function MediaRow({
         {title}
       </h2>
       <RowScroller label={title}>
-        {items.slice(0, 18).map((item, i) => (
-          <li key={`${item.mediaType}-${item.id}`} className="w-36 shrink-0 snap-start sm:w-40 lg:w-44">
-            <MediaCard item={item} sizes={ROW_SIZES} priority={priority && i < 3} />
-          </li>
-        ))}
+        {items.slice(0, 18).map((item, i) => {
+          const key = mediaKey(item);
+          return (
+            <li key={key} className="w-36 shrink-0 snap-start sm:w-40 lg:w-44">
+              <MediaCard item={item} sizes={ROW_SIZES} priority={priority && i < 3} morph={!noMorph?.has(key)} />
+            </li>
+          );
+        })}
       </RowScroller>
     </section>
   );
@@ -53,6 +60,10 @@ export function MediaGridSkeleton({ count = 12 }: { count?: number }) {
       ))}
     </ul>
   );
+}
+
+export function mediaKey(item: Pick<MediaSummary, "mediaType" | "id">) {
+  return `${item.mediaType}-${item.id}`;
 }
 
 function slugId(text: string) {

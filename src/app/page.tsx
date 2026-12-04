@@ -2,8 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FeaturedHero } from "@/components/home/FeaturedHero";
 import { IntroSplash } from "@/components/home/IntroSplash";
-import { MediaGridSkeleton, MediaRow } from "@/components/media/MediaRow";
-import { TiltLayer } from "@/components/media/TiltLayer";
+import { MediaGridSkeleton, MediaRow, mediaKey } from "@/components/media/MediaRow";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getCurrentUser } from "@/lib/auth/session";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -13,7 +12,6 @@ export default function Home() {
   return (
     <>
       <IntroSplash />
-      <TiltLayer />
       {/* Tells search engines the site has a search page (enables a search box in results). */}
       <JsonLd
         data={{
@@ -89,6 +87,14 @@ async function TrendingRow() {
 }
 
 async function PopularRow({ mediaType }: { mediaType: "movie" | "tv" }) {
-  const items = await getPopular(mediaType);
-  return <MediaRow title={mediaType === "movie" ? "Popular movies" : "Popular series"} items={items} />;
+  // Both lists are cached, so reading trending again costs nothing. Titles that
+  // are also trending already have a card above, which keeps the poster morph.
+  const [items, trending] = await Promise.all([getPopular(mediaType), getTrending()]);
+  return (
+    <MediaRow
+      title={mediaType === "movie" ? "Popular movies" : "Popular series"}
+      items={items}
+      noMorph={new Set(trending.slice(0, 18).map(mediaKey))}
+    />
+  );
 }

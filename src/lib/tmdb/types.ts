@@ -22,6 +22,28 @@ export type CastMember = {
   profilePath: string | null;
 };
 
+export type Trailer = {
+  /** YouTube video id. */
+  key: string;
+  name: string;
+};
+
+export type WatchProvider = {
+  id: number;
+  name: string;
+  logoPath: string | null;
+};
+
+/** Where a title can be watched in one country. Data from JustWatch via TMDB. */
+export type WatchProviders = {
+  region: string;
+  /** TMDB's watch page for the title, which links on to each service. */
+  link: string;
+  stream: WatchProvider[];
+  rent: WatchProvider[];
+  buy: WatchProvider[];
+};
+
 export type MediaDetails = MediaSummary & {
   tagline: string | null;
   genres: string[];
@@ -34,6 +56,9 @@ export type MediaDetails = MediaSummary & {
   creators: string[];
   cast: CastMember[];
   releaseDate: string | null;
+  trailer: Trailer | null;
+  recommendations: MediaSummary[];
+  watchProviders: WatchProviders | null;
 };
 
 export type SearchResults = {
