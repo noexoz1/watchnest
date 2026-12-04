@@ -46,6 +46,41 @@ export async function updateWatchStatus(formData: FormData) {
   refresh();
 }
 
+export type QuickAddResult =
+  | { ok: true; status: "PLANNED" | "WATCHED" | null }
+  | { ok: false; reason: "signed-out" | "invalid" };
+
+// The "+" button on poster cards: adds a title to "Want to watch", or removes
+// it again. Called from JavaScript (not a form), so it returns a result
+// instead of redirecting. A title already marked as watched is left alone;
+// that is changed on the details page, where the review is too.
+export async function quickAdd(input: { mediaType: string; tmdbId: number; add: boolean }): Promise<QuickAddResult> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  const parsed = titleRefSchema.safeParse(input);
+  if (!parsed.success || typeof input.add !== "boolean") return { ok: false, reason: "invalid" };
+  const { mediaType, tmdbId } = parsed.data;
+  const key = { userId: user.id, tmdbId, mediaType: toDbMediaType(mediaType) };
+
+  let status: "PLANNED" | "WATCHED" | null = null;
+  if (input.add) {
+    const details = await findDetails(mediaType, tmdbId);
+    if (!details) return { ok: false, reason: "invalid" };
+    const fields = { title: details.title, posterPath: details.posterPath };
+    const item = await db.watchlistItem.upsert({
+      where: { userId_tmdbId_mediaType: key },
+      create: { ...key, ...fields, status: WatchStatus.PLANNED },
+      update: {}, // already on the list (maybe as watched): keep it as it is
+    });
+    status = item.status;
+  } else {
+    await db.watchlistItem.deleteMany({ where: { ...key, status: WatchStatus.PLANNED } });
+  }
+  // Pages already in the browser (e.g. a prefetched details page) refetch the new state.
+  refresh();
+  return { ok: true, status };
+}
+
 export async function saveReview(_prev: ReviewFormState, formData: FormData): Promise<ReviewFormState> {
   const user = await signedInUser();
   const parsed = reviewSchema.safeParse(Object.fromEntries(formData));

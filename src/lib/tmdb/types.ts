@@ -9,6 +9,8 @@ export type MediaSummary = {
   title: string;
   year: string | null;
   posterPath: string | null;
+  /** Wide 16:9 image, used by the home page hero. */
+  backdropPath: string | null;
   overview: string;
   voteAverage: number;
 };
@@ -20,8 +22,29 @@ export type CastMember = {
   profilePath: string | null;
 };
 
+export type Trailer = {
+  /** YouTube video id. */
+  key: string;
+  name: string;
+};
+
+export type WatchProvider = {
+  id: number;
+  name: string;
+  logoPath: string | null;
+};
+
+/** Where a title can be watched in one country. Data from JustWatch via TMDB. */
+export type WatchProviders = {
+  region: string;
+  /** TMDB's watch page for the title, which links on to each service. */
+  link: string;
+  stream: WatchProvider[];
+  rent: WatchProvider[];
+  buy: WatchProvider[];
+};
+
 export type MediaDetails = MediaSummary & {
-  backdropPath: string | null;
   tagline: string | null;
   genres: string[];
   /** Movie runtime in minutes, or episode runtime for TV. */
@@ -33,6 +56,9 @@ export type MediaDetails = MediaSummary & {
   creators: string[];
   cast: CastMember[];
   releaseDate: string | null;
+  trailer: Trailer | null;
+  recommendations: MediaSummary[];
+  watchProviders: WatchProviders | null;
 };
 
 export type SearchResults = {
@@ -41,3 +67,13 @@ export type SearchResults = {
   totalPages: number;
   totalResults: number;
 };
+
+export type Genre = {
+  id: number;
+  name: string;
+  /** URL segment, e.g. "science-fiction" in /discover/movie/science-fiction. */
+  slug: string;
+};
+
+/** Orderings offered on the genre pages. */
+export type DiscoverSort = "popular" | "top" | "new";

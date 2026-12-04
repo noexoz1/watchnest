@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { MediaGrid, MediaGridSkeleton } from "@/components/media/MediaRow";
+import { Pagination } from "@/components/media/Pagination";
 import { searchMedia } from "@/lib/tmdb/tmdb";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 export const metadata: Metadata = {
   title: "Search",
@@ -12,18 +13,20 @@ export const metadata: Metadata = {
 
 export default function SearchPage(props: PageProps<"/search">) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <Suspense
-        fallback={
-          <>
-            <h1 className="mb-6 text-2xl font-semibold">Searching…</h1>
-            <MediaGridSkeleton />
-          </>
-        }
-      >
-        <SearchResults searchParams={props.searchParams} />
-      </Suspense>
-    </div>
+    <PageTransition>
+      <div className="mx-auto w-full max-w-6xl px-4 py-10">
+        <Suspense
+          fallback={
+            <>
+              <h1 className="mb-6 text-2xl font-semibold">Searching…</h1>
+              <MediaGridSkeleton />
+            </>
+          }
+        >
+          <SearchResults searchParams={props.searchParams} />
+        </Suspense>
+      </div>
+    </PageTransition>
   );
 }
 
@@ -36,7 +39,7 @@ async function SearchResults({ searchParams }: Pick<PageProps<"/search">, "searc
     return (
       <>
         <h1 className="mb-2 text-2xl font-semibold">Search</h1>
-        <p className="text-zinc-400">Type a movie or series name in the search box above.</p>
+        <p className="text-muted">Type a movie or series name in the search box above.</p>
       </>
     );
   }
@@ -46,33 +49,11 @@ async function SearchResults({ searchParams }: Pick<PageProps<"/search">, "searc
   return (
     <>
       <h1 className="mb-1 text-2xl font-semibold">Results for “{query}”</h1>
-      <p className="mb-6 text-sm text-zinc-400" aria-live="polite">
+      <p className="mb-6 text-sm text-muted" aria-live="polite">
         {totalResults === 0 ? "No titles found." : `${totalResults.toLocaleString("en-US")} titles found`}
       </p>
       {results.length > 0 && <MediaGrid items={results} priority />}
-      {totalPages > 1 && (
-        <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-4 text-sm">
-          {page > 1 && (
-            <Link
-              href={{ pathname: "/search", query: { q: query, page: page - 1 } }}
-              className="rounded-md border border-zinc-700 px-4 py-2 hover:bg-zinc-800"
-            >
-              ← Previous
-            </Link>
-          )}
-          <span className="text-zinc-400">
-            Page {page} of {totalPages}
-          </span>
-          {page < totalPages && (
-            <Link
-              href={{ pathname: "/search", query: { q: query, page: page + 1 } }}
-              className="rounded-md border border-zinc-700 px-4 py-2 hover:bg-zinc-800"
-            >
-              Next →
-            </Link>
-          )}
-        </nav>
-      )}
+      <Pagination pathname="/search" query={{ q: query }} page={page} totalPages={totalPages} />
     </>
   );
 }

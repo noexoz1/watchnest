@@ -2,8 +2,8 @@ import Image from "next/image";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-zinc-800">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-zinc-400 sm:flex-row sm:items-center">
+    <footer className="mt-16 border-t border-line">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center">
         {/* Logo and notice required by the TMDB API terms of use. */}
         <a href="https://www.themoviedb.org/" rel="noopener" className="shrink-0">
           <Image

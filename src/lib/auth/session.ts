@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 const COOKIE_NAME = "watchnest_session";
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-export type CurrentUser = { id: string; username: string };
+export type CurrentUser = { id: string; username: string; displayName: string | null; avatarColor: string };
 
 // The cookie holds a random token; the database only stores its hash.
 function hashToken(token: string) {
@@ -56,7 +56,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const session = await db.session.findUnique({
     where: { id: hashToken(token) },
-    include: { user: { select: { id: true, username: true } } },
+    include: { user: { select: { id: true, username: true, displayName: true, avatarColor: true } } },
   });
   if (!session) return null;
 

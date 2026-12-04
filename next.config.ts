@@ -17,6 +17,8 @@ const csp = [
   "img-src 'self' blob: data:",
   "font-src 'self'",
   `connect-src 'self'${isDev ? " ws:" : ""}`,
+  // Trailers: only YouTube's privacy-enhanced (no-cookie) player may be embedded.
+  "frame-src https://www.youtube-nocookie.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

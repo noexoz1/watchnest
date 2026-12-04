@@ -37,14 +37,14 @@ export function RegisterForm() {
         hint="At least 8 characters."
       />
       {state?.message && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {state.message}
         </p>
       )}
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 rounded-md bg-amber-400 px-4 py-2 font-medium text-zinc-950 hover:bg-amber-300 disabled:opacity-60"
+        className="mt-2 rounded-md bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
       >
         {pending ? "Creating account…" : "Create account"}
       </button>

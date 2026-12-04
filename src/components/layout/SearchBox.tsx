@@ -13,9 +13,9 @@ export function SearchBox({ defaultValue = "" }: { defaultValue?: string }) {
         name="q"
         type="search"
         defaultValue={defaultValue}
-        placeholder="Search movies and series…"
+        placeholder="Search titles…"
         autoComplete="off"
-        className="w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm outline-none placeholder:text-zinc-400 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/40"
+        className="w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm outline-none placeholder:text-muted focus:border-focus focus:ring-2 focus:ring-focus/40"
       />
     </Form>
   );

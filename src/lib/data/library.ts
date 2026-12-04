@@ -32,6 +32,18 @@ export async function getUserEntry(userId: string, mediaType: MediaType, tmdbId:
   return { status: item?.status ?? null, review };
 }
 
+/**
+ * Which titles are on the signed-in user's list, keyed like "movie-550".
+ * Sent to the browser so every poster card can show its quick-add state.
+ */
+export async function getLibraryStatuses(userId: string): Promise<Record<string, "PLANNED" | "WATCHED">> {
+  const items = await db.watchlistItem.findMany({
+    where: { userId },
+    select: { tmdbId: true, mediaType: true, status: true },
+  });
+  return Object.fromEntries(items.map((i) => [`${fromDbMediaType(i.mediaType)}-${i.tmdbId}`, i.status]));
+}
+
 /** Public reviews for one title, newest first, plus the WatchNest average. */
 export async function getTitleReviews(mediaType: MediaType, tmdbId: number) {
   // SQLite queries are synchronous; read them at request time so new
@@ -48,7 +60,7 @@ export async function getTitleReviews(mediaType: MediaType, tmdbId: number) {
         rating: true,
         text: true,
         updatedAt: true,
-        user: { select: { username: true } },
+        user: { select: { username: true, displayName: true, avatarColor: true } },
       },
     }),
     db.review.aggregate({ where, _avg: { rating: true }, _count: true }),

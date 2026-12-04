@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bebas_Neue, Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { HoverPreview } from "@/components/media/HoverPreview";
+import { TiltLayer } from "@/components/media/TiltLayer";
+import { BOOT_SCRIPT } from "@/lib/boot-script";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -12,6 +15,13 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+// Condensed poster-style display face for the logo, hero and section titles.
+const bebasNeue = Bebas_Neue({
+  variable: "--font-bebas",
+  weight: "400",
   subsets: ["latin"],
 });
 
@@ -30,13 +40,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} h-full antialiased`}
+      // BOOT_SCRIPT sets data-theme/data-intro before React hydrates; that difference is expected.
+      suppressHydrationWarning
     >
+      <head>
+        {/* Runs before the first paint: saved theme + whether to play the intro. */}
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         {/* First stop for keyboard users: jump past the header straight to the page content. */}
         <a
           href="#main"
-          className="sr-only rounded-md bg-amber-400 px-4 py-2 font-medium text-zinc-950 focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50"
+          className="sr-only rounded-md bg-accent px-4 py-2 font-medium text-on-accent focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50"
         >
           Skip to content
         </a>
@@ -45,6 +61,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
+        {/* Poster tilt and hover preview for every card on every page (one listener each). */}
+        <TiltLayer />
+        <HoverPreview />
       </body>
     </html>
   );

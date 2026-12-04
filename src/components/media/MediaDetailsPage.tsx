@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, ViewTransition } from "react";
 import { TitleReviews } from "@/components/library/TitleReviews";
 import { UserActivityPanel } from "@/components/library/UserActivityPanel";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { absoluteUrl } from "@/lib/site";
 import { getDetails } from "@/lib/tmdb/tmdb";
 import type { MediaDetails, MediaType } from "@/lib/tmdb/types";
-import { mediaPath, parseMediaId, tmdbImage } from "@/lib/tmdb/urls";
+import { mediaPath, parseMediaId, slugify, tmdbImage } from "@/lib/tmdb/urls";
+import { MediaRow } from "./MediaRow";
+import { posterTransitionName } from "./MediaCard";
+import { TrailerButton } from "./TrailerButton";
+import { WhereToWatch } from "./WhereToWatch";
+import { PageTransition } from "@/components/motion/PageTransition";
 
 // Shared by /movie/[slug] and /tv/[slug].
 
@@ -44,9 +50,11 @@ export async function detailsMetadata(mediaType: MediaType, params: Params): Pro
 
 export function MediaDetailsPage({ mediaType, params }: { mediaType: MediaType; params: Params }) {
   return (
-    <Suspense fallback={<DetailsSkeleton />}>
-      <DetailsContent mediaType={mediaType} params={params} />
-    </Suspense>
+    <PageTransition>
+      <Suspense fallback={<DetailsSkeleton />}>
+        <DetailsContent mediaType={mediaType} params={params} />
+      </Suspense>
+    </PageTransition>
   );
 }
 
@@ -71,8 +79,10 @@ function DetailsView({ item }: { item: MediaDetails }) {
       <div className="relative">
         {backdrop && (
           <div className="absolute inset-0 -z-10 h-80 overflow-hidden sm:h-[28rem]">
-            <Image src={backdrop} alt="" fill priority sizes="100vw" className="object-cover opacity-30" />
-            <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/40 via-zinc-950/70 to-zinc-950" />
+            {/* Preloaded as well as the poster: on phones this wide, faded image is the
+                largest thing on screen, so it counts as the page's main paint (LCP). */}
+            <Image src={backdrop} alt="" fill preload sizes="100vw" className="object-cover opacity-30" />
+            <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
           </div>
         )}
 
@@ -80,32 +90,42 @@ function DetailsView({ item }: { item: MediaDetails }) {
           {/* sm:self-start: in the side-by-side layout a flex item stretches to the
               row's height by default. Signed-in users get a taller column (rating +
               review form), which stretched the poster into a tall, blurry crop. */}
-          <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-zinc-800 shadow-2xl sm:mx-0 sm:w-64 sm:self-start">
-            {poster ? (
-              <Image
-                src={poster}
-                alt={`Poster of ${item.title}`}
-                fill
-                priority
-                sizes="(min-width: 640px) 256px, 192px"
-                className="object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-zinc-400">No poster</div>
-            )}
-          </div>
+          {/* Same transition name as the card that was clicked: the poster grows
+              from the card into this spot (see MediaCard). */}
+          <ViewTransition name={posterTransitionName(item.mediaType, item.id)} share="morph" default="none">
+            <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-2xl sm:mx-0 sm:w-64 sm:self-start">
+              {poster ? (
+                <Image
+                  src={poster}
+                  alt={`Poster of ${item.title}`}
+                  fill
+                  preload
+                  sizes="(min-width: 640px) 256px, 192px"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-muted">No poster</div>
+              )}
+            </div>
+          </ViewTransition>
 
           <div className="flex flex-col gap-4">
             <div>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{item.title}</h1>
-              <p className="mt-2 text-sm text-zinc-300">{facts.join(" · ")}</p>
+              <h1 className="font-display text-5xl leading-none tracking-wide sm:text-6xl">{item.title}</h1>
+              <p className="mt-2 text-sm text-subtle">{facts.join(" · ")}</p>
             </div>
 
             {item.genres.length > 0 && (
               <ul className="flex flex-wrap gap-2" aria-label="Genres">
+                {/* Each genre links to its discover page (same slug rule as the genre list). */}
                 {item.genres.map((genre) => (
-                  <li key={genre} className="rounded-full border border-zinc-700 px-3 py-1 text-xs">
-                    {genre}
+                  <li key={genre}>
+                    <Link
+                      href={`/discover/${item.mediaType}/${slugify(genre)}`}
+                      className="block rounded-full border border-line-strong px-3 py-1 text-xs hover:border-accent hover:bg-surface-2"
+                    >
+                      {genre}
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -113,18 +133,24 @@ function DetailsView({ item }: { item: MediaDetails }) {
 
             {item.voteAverage > 0 && (
               <p className="text-lg">
-                <span className="font-semibold text-amber-400">★ {item.voteAverage.toFixed(1)}</span>
-                <span className="text-sm text-zinc-400"> / 10 on TMDB</span>
+                <span className="font-semibold text-accent-text">★ {item.voteAverage.toFixed(1)}</span>
+                <span className="text-sm text-muted"> / 10 on TMDB</span>
               </p>
             )}
 
-            {item.tagline && <p className="italic text-zinc-300">“{item.tagline}”</p>}
+            {item.tagline && <p className="italic text-subtle">“{item.tagline}”</p>}
+
+            {item.trailer && (
+              <div>
+                <TrailerButton trailer={item.trailer} title={item.title} />
+              </div>
+            )}
 
             <section aria-labelledby="overview-heading">
               <h2 id="overview-heading" className="mb-1 font-semibold">
                 Overview
               </h2>
-              <p className="max-w-3xl leading-relaxed text-zinc-300">
+              <p className="max-w-3xl leading-relaxed text-subtle">
                 {item.overview || "No overview available."}
               </p>
             </section>
@@ -132,31 +158,33 @@ function DetailsView({ item }: { item: MediaDetails }) {
             <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
               {item.creators.length > 0 && (
                 <>
-                  <dt className="text-zinc-400">{item.mediaType === "movie" ? "Director" : "Created by"}</dt>
+                  <dt className="text-muted">{item.mediaType === "movie" ? "Director" : "Created by"}</dt>
                   <dd>{item.creators.join(", ")}</dd>
                 </>
               )}
               {item.releaseDate && (
                 <>
-                  <dt className="text-zinc-400">{item.mediaType === "movie" ? "Release date" : "First aired"}</dt>
+                  <dt className="text-muted">{item.mediaType === "movie" ? "Release date" : "First aired"}</dt>
                   <dd>
                     <time dateTime={item.releaseDate}>{formatDate(item.releaseDate)}</time>
                   </dd>
                 </>
               )}
-              <dt className="text-zinc-400">Status</dt>
+              <dt className="text-muted">Status</dt>
               <dd>{item.status}</dd>
             </dl>
 
+            <WhereToWatch providers={item.watchProviders} />
+
             <section
               aria-labelledby="your-activity-heading"
-              className="mt-2 max-w-xl rounded-lg border border-zinc-800 bg-zinc-900/60 p-4"
+              className="mt-2 max-w-xl rounded-lg border border-line bg-surface/60 p-4"
             >
               <h2 id="your-activity-heading" className="mb-3 font-semibold">
                 Your list &amp; rating
               </h2>
               {/* Per-user content streams in; the rest of the page stays cached. */}
-              <Suspense fallback={<div className="h-10 animate-pulse rounded bg-zinc-800" aria-hidden />}>
+              <Suspense fallback={<div className="h-10 animate-pulse rounded bg-surface-2" aria-hidden />}>
                 <UserActivityPanel mediaType={item.mediaType} tmdbId={item.id} />
               </Suspense>
             </section>
@@ -165,8 +193,8 @@ function DetailsView({ item }: { item: MediaDetails }) {
       </div>
 
       {item.cast.length > 0 && (
-        <section aria-labelledby="cast-heading" className="mx-auto max-w-6xl px-4">
-          <h2 id="cast-heading" className="mb-4 text-xl font-semibold">
+        <section data-reveal aria-labelledby="cast-heading" className="mx-auto max-w-6xl px-4">
+          <h2 id="cast-heading" className="mb-4 font-display text-3xl tracking-wide sm:text-4xl">
             Top cast
           </h2>
           {/* Scrolls sideways on phones and has no links inside, so it takes keyboard
@@ -174,13 +202,13 @@ function DetailsView({ item }: { item: MediaDetails }) {
           <ul
             tabIndex={0}
             aria-labelledby="cast-heading"
-            className="-mx-4 flex gap-4 overflow-x-auto rounded-md px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6"
+            className="-mx-4 flex gap-4 overflow-x-auto rounded-md px-4 pb-2 outline-none focus-visible:ring-2 focus-visible:ring-focus sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6"
           >
             {item.cast.map((person) => {
               const photo = tmdbImage(person.profilePath, "w185");
               return (
                 <li key={person.id} className="w-28 shrink-0 sm:w-auto">
-                  <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-zinc-800">
+                  <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2">
                     {photo && (
                       <Image
                         src={photo}
@@ -192,7 +220,7 @@ function DetailsView({ item }: { item: MediaDetails }) {
                     )}
                   </div>
                   <p className="mt-2 text-sm font-medium">{person.name}</p>
-                  {person.character && <p className="text-xs text-zinc-400">{person.character}</p>}
+                  {person.character && <p className="text-xs text-muted">{person.character}</p>}
                 </li>
               );
             })}
@@ -200,12 +228,18 @@ function DetailsView({ item }: { item: MediaDetails }) {
         </section>
       )}
 
-      <section aria-labelledby="reviews-heading" className="mx-auto mt-12 max-w-6xl px-4">
-        <h2 id="reviews-heading" className="mb-4 text-xl font-semibold">
+      {item.recommendations.length > 0 && (
+        <div className="mx-auto mt-12 max-w-6xl px-4">
+          <MediaRow title="More like this" items={item.recommendations} />
+        </div>
+      )}
+
+      <section data-reveal aria-labelledby="reviews-heading" className="mx-auto mt-12 max-w-6xl px-4">
+        <h2 id="reviews-heading" className="mb-4 font-display text-3xl tracking-wide sm:text-4xl">
           WatchNest reviews
         </h2>
         <div className="max-w-3xl">
-          <Suspense fallback={<div className="h-24 animate-pulse rounded-lg bg-zinc-800" aria-hidden />}>
+          <Suspense fallback={<div className="h-24 animate-pulse rounded-lg bg-surface-2" aria-hidden />}>
             <TitleReviews mediaType={item.mediaType} tmdbId={item.id} />
           </Suspense>
         </div>
@@ -240,11 +274,11 @@ function DetailsSkeleton() {
     // min-h-svh keeps the footer below the fold until the real content arrives,
     // so the page doesn't jump (layout shift / CLS).
     <div aria-hidden className="mx-auto flex min-h-svh max-w-6xl flex-col gap-8 px-4 pt-10 sm:flex-row sm:pt-16">
-      <div className="mx-auto aspect-[2/3] w-48 animate-pulse rounded-lg bg-zinc-800 sm:mx-0 sm:w-64" />
+      <div className="mx-auto aspect-[2/3] w-48 animate-pulse rounded-lg bg-surface-2 sm:mx-0 sm:w-64" />
       <div className="flex flex-1 flex-col gap-4">
-        <div className="h-9 w-2/3 animate-pulse rounded bg-zinc-800" />
-        <div className="h-4 w-1/3 animate-pulse rounded bg-zinc-800" />
-        <div className="h-24 w-full max-w-3xl animate-pulse rounded bg-zinc-800" />
+        <div className="h-9 w-2/3 animate-pulse rounded bg-surface-2" />
+        <div className="h-4 w-1/3 animate-pulse rounded bg-surface-2" />
+        <div className="h-24 w-full max-w-3xl animate-pulse rounded bg-surface-2" />
       </div>
     </div>
   );

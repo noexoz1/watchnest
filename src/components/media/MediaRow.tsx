@@ -1,29 +1,38 @@
 import type { MediaSummary } from "@/lib/tmdb/types";
 import { GRID_SIZES, MediaCard, ROW_SIZES } from "./MediaCard";
+import { RowScroller } from "./RowScroller";
 
-// Horizontally scrolling row on phones, wrapping grid on larger screens.
-// `priority`: this row is the first thing on screen, so its first posters load eagerly.
+// Sideways-scrolling row of cards on every screen size, with arrow buttons on
+// larger screens. `priority`: the first posters load eagerly (use only for a row
+// at the very top of a page).
 export function MediaRow({
   title,
   items,
   priority = false,
+  noMorph,
 }: {
   title: string;
   items: MediaSummary[];
   priority?: boolean;
+  /** Keys ("movie-27205") of titles already shown higher on the page: their
+      cards skip the poster morph, since transition names must be unique. */
+  noMorph?: Set<string>;
 }) {
   return (
-    <section aria-labelledby={`${slugId(title)}-heading`} className="flex flex-col gap-4">
-      <h2 id={`${slugId(title)}-heading`} className="text-xl font-semibold">
+    <section data-reveal aria-labelledby={`${slugId(title)}-heading`} className="flex flex-col gap-1">
+      <h2 id={`${slugId(title)}-heading`} className="font-display text-3xl tracking-wide sm:text-4xl">
         {title}
       </h2>
-      <ul className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
-        {items.slice(0, 12).map((item, i) => (
-          <li key={`${item.mediaType}-${item.id}`} className="w-36 shrink-0 snap-start sm:w-auto">
-            <MediaCard item={item} sizes={ROW_SIZES} priority={priority && i < 3} />
-          </li>
-        ))}
-      </ul>
+      <RowScroller label={title}>
+        {items.slice(0, 18).map((item, i) => {
+          const key = mediaKey(item);
+          return (
+            <li key={key} className="w-36 shrink-0 snap-start sm:w-40 lg:w-44">
+              <MediaCard item={item} sizes={ROW_SIZES} priority={priority && i < 3} morph={!noMorph?.has(key)} />
+            </li>
+          );
+        })}
+      </RowScroller>
     </section>
   );
 }
@@ -32,7 +41,7 @@ export function MediaGrid({ items, priority = false }: { items: MediaSummary[]; 
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
       {items.map((item, i) => (
-        <li key={`${item.mediaType}-${item.id}`}>
+        <li key={`${item.mediaType}-${item.id}`} data-reveal>
           <MediaCard item={item} sizes={GRID_SIZES} priority={priority && i < 4} />
         </li>
       ))}
@@ -45,12 +54,16 @@ export function MediaGridSkeleton({ count = 12 }: { count?: number }) {
     <ul aria-hidden className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
       {Array.from({ length: count }, (_, i) => (
         <li key={i} className="flex flex-col gap-2">
-          <div className="aspect-[2/3] animate-pulse rounded-lg bg-zinc-800" />
-          <div className="h-4 w-3/4 animate-pulse rounded bg-zinc-800" />
+          <div className="aspect-[2/3] animate-pulse rounded-lg bg-surface-2" />
+          <div className="h-4 w-3/4 animate-pulse rounded bg-surface-2" />
         </li>
       ))}
     </ul>
   );
+}
+
+export function mediaKey(item: Pick<MediaSummary, "mediaType" | "id">) {
+  return `${item.mediaType}-${item.id}`;
 }
 
 function slugId(text: string) {
