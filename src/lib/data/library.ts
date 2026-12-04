@@ -60,7 +60,7 @@ export async function getTitleReviews(mediaType: MediaType, tmdbId: number) {
         rating: true,
         text: true,
         updatedAt: true,
-        user: { select: { username: true } },
+        user: { select: { username: true, displayName: true, avatarColor: true } },
       },
     }),
     db.review.aggregate({ where, _avg: { rating: true }, _count: true }),

@@ -1,4 +1,6 @@
+import { Avatar } from "@/components/profile/Avatar";
 import { getTitleReviews } from "@/lib/data/library";
+import { shownName } from "@/lib/profile";
 import type { MediaType } from "@/lib/tmdb/types";
 
 // Reviews written by WatchNest users. Rendered inside <Suspense>.
@@ -19,7 +21,14 @@ export async function TitleReviews({ mediaType, tmdbId }: { mediaType: MediaType
         {reviews.map((review) => (
           <li key={review.id} className="rounded-lg border border-line bg-surface/60 p-4">
             <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="font-medium">{review.user.username}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <Avatar name={shownName(review.user)} color={review.user.avatarColor} size="sm" />
+                <span className="truncate font-medium">{shownName(review.user)}</span>
+                {/* The unique username, so two people can't pass as each other with the same display name. */}
+                {review.user.displayName && (
+                  <span className="truncate text-xs text-muted">@{review.user.username}</span>
+                )}
+              </span>
               <span className="font-semibold text-accent-text">★ {review.rating}/10</span>
             </div>
             {/* React escapes this text, so HTML or scripts in a review are shown as plain text (XSS protection). */}

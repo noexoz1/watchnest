@@ -8,6 +8,8 @@ import { fromDbMediaType, getProfileData } from "@/lib/data/library";
 import type { MediaSummary } from "@/lib/tmdb/types";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
 import { PageTransition } from "@/components/motion/PageTransition";
+import { Avatar } from "@/components/profile/Avatar";
+import { shownName } from "@/lib/profile";
 
 export const metadata: Metadata = {
   title: "My profile",
@@ -68,7 +70,19 @@ async function ProfileContent() {
   return (
     <div className="flex flex-col gap-12">
       <header>
-        <h1 className="text-3xl font-semibold">Hi, {user.username}</h1>
+        <div className="flex flex-wrap items-center gap-5">
+          <Avatar name={shownName(user)} color={user.avatarColor} size="lg" />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-5xl leading-none tracking-wide">Hi, {shownName(user)}</h1>
+            <p className="mt-1 text-sm text-muted">@{user.username}</p>
+          </div>
+          <Link
+            href="/profile/settings"
+            className="rounded-md border border-line-strong px-4 py-2 text-sm hover:bg-surface-2 motion-safe:transition motion-safe:active:scale-95"
+          >
+            Edit profile
+          </Link>
+        </div>
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {statCards.map((card) => (
             <div key={card.label} className="rounded-lg border border-line bg-surface/60 p-4">

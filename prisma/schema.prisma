@@ -27,6 +27,10 @@ model User {
   username     String   @unique
   passwordHash String
   createdAt    DateTime @default(now())
+  /// Name shown on the site instead of the username; null = use the username.
+  displayName  String?
+  /// Key from a fixed palette (src/lib/profile.ts), never a raw CSS colour.
+  avatarColor  String   @default("amber")
 
   sessions  Session[]
   watchlist WatchlistItem[]
