@@ -77,7 +77,10 @@ function DetailsView({ item }: { item: MediaDetails }) {
         )}
 
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pb-10 pt-10 sm:flex-row sm:pt-16">
-          <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-zinc-800 shadow-2xl sm:mx-0 sm:w-64">
+          {/* sm:self-start: in the side-by-side layout a flex item stretches to the
+              row's height by default. Signed-in users get a taller column (rating +
+              review form), which stretched the poster into a tall, blurry crop. */}
+          <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-zinc-800 shadow-2xl sm:mx-0 sm:w-64 sm:self-start">
             {poster ? (
               <Image
                 src={poster}

@@ -105,7 +105,8 @@ async function ProfileContent() {
                     href={href}
                     tabIndex={-1}
                     aria-hidden
-                    className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden rounded bg-zinc-800"
+                    // self-start: don't stretch to the height of a long review.
+                    className="relative aspect-[2/3] w-14 shrink-0 self-start overflow-hidden rounded bg-zinc-800"
                   >
                     {poster && <Image src={poster} alt="" fill sizes="56px" className="object-cover" />}
                   </Link>

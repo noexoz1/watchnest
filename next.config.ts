@@ -47,7 +47,9 @@ const nextConfig: NextConfig = {
   // streaming them into <body> later. Next.js says Googlebot reads streamed
   // tags, but other crawlers and SEO tools (e.g. Lighthouse) only check <head>.
   // TMDB details are cached, so waiting for them costs little.
-  htmlLimitedBots: /.*/,
+  // Production only: in `next dev` this setting makes /movie and /tv pages throw
+  // "did not produce a static shell" (a dev-only check; `next start` is fine).
+  ...(isDev ? {} : { htmlLimitedBots: /.*/ }),
   images: {
     // Posters and photos come from TMDB's image CDN; allow only that path.
     remotePatterns: [new URL("https://image.tmdb.org/t/p/**")],
