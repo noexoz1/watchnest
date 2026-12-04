@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Don't advertise the framework in an "X-Powered-By" header.
   poweredByHeader: false,
+  // Put title/description/Open Graph tags in <head> for every client instead of
+  // streaming them into <body> later. Next.js says Googlebot reads streamed
+  // tags, but other crawlers and SEO tools (e.g. Lighthouse) only check <head>.
+  // TMDB details are cached, so waiting for them costs little.
+  htmlLimitedBots: /.*/,
   images: {
     // Posters and photos come from TMDB's image CDN; allow only that path.
     remotePatterns: [new URL("https://image.tmdb.org/t/p/**")],

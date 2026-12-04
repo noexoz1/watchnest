@@ -3,7 +3,20 @@ import Link from "next/link";
 import type { MediaSummary } from "@/lib/tmdb/types";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
 
-export function MediaCard({ item }: { item: MediaSummary }) {
+// Image widths: phones show cards ~144px wide in sideways rows, or two per row in grids.
+export const ROW_SIZES = "(min-width: 1024px) 180px, (min-width: 640px) 25vw, 144px";
+export const GRID_SIZES = "(min-width: 1024px) 180px, (min-width: 640px) 25vw, 45vw";
+
+export function MediaCard({
+  item,
+  sizes = GRID_SIZES,
+  priority = false,
+}: {
+  item: MediaSummary;
+  sizes?: string;
+  /** For the first cards on screen: load right away instead of lazily (faster LCP). */
+  priority?: boolean;
+}) {
   const poster = tmdbImage(item.posterPath, "w342");
 
   return (
@@ -17,7 +30,9 @@ export function MediaCard({ item }: { item: MediaSummary }) {
             src={poster}
             alt={`Poster of ${item.title}`}
             fill
-            sizes="(min-width: 1024px) 180px, (min-width: 640px) 25vw, 45vw"
+            sizes={sizes}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             className="object-cover transition duration-300 group-hover:scale-105"
           />
         ) : (

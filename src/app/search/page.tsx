@@ -49,7 +49,7 @@ async function SearchResults({ searchParams }: Pick<PageProps<"/search">, "searc
       <p className="mb-6 text-sm text-zinc-400" aria-live="polite">
         {totalResults === 0 ? "No titles found." : `${totalResults.toLocaleString("en-US")} titles found`}
       </p>
-      {results.length > 0 && <MediaGrid items={results} />}
+      {results.length > 0 && <MediaGrid items={results} priority />}
       {totalPages > 1 && (
         <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-4 text-sm">
           {page > 1 && (

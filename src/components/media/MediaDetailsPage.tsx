@@ -234,7 +234,9 @@ function structuredData(item: MediaDetails) {
 
 function DetailsSkeleton() {
   return (
-    <div aria-hidden className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pt-10 sm:flex-row sm:pt-16">
+    // min-h-svh keeps the footer below the fold until the real content arrives,
+    // so the page doesn't jump (layout shift / CLS).
+    <div aria-hidden className="mx-auto flex min-h-svh max-w-6xl flex-col gap-8 px-4 pt-10 sm:flex-row sm:pt-16">
       <div className="mx-auto aspect-[2/3] w-48 animate-pulse rounded-lg bg-zinc-800 sm:mx-0 sm:w-64" />
       <div className="flex flex-1 flex-col gap-4">
         <div className="h-9 w-2/3 animate-pulse rounded bg-zinc-800" />

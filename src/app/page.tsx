@@ -83,7 +83,7 @@ async function HeroActions() {
 }
 
 async function TrendingRow() {
-  return <MediaRow title="Trending this week" items={await getTrending()} />;
+  return <MediaRow title="Trending this week" items={await getTrending()} priority />;
 }
 
 async function PopularRow({ mediaType }: { mediaType: "movie" | "tv" }) {
