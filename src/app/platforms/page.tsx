@@ -8,7 +8,7 @@ import { PageTransition } from "@/components/motion/PageTransition";
 
 export const metadata: Metadata = {
   title: "Streaming platforms",
-  description: "See what's on Netflix, Prime Video, Disney+, HBO Max and other streaming services in Turkey.",
+  description: "See what's on Netflix, Prime Video, Disney+, HBO Max, Apple TV and other streaming services.",
   alternates: { canonical: "/platforms" },
 };
 
@@ -17,7 +17,7 @@ export default function PlatformsPage() {
     <PageTransition>
       <div className="mx-auto w-full max-w-6xl px-4 py-10">
         <h1 className="font-display text-5xl tracking-wide sm:text-6xl">Platforms</h1>
-        <p className="mt-2 text-muted">Pick a streaming service to see what&apos;s popular and new on it in Turkey.</p>
+        <p className="mt-2 text-muted">Pick a streaming service to see what&apos;s popular and new on it.</p>
         <Suspense fallback={<div className="mt-8 h-64" aria-hidden />}>
           <PlatformGrid />
         </Suspense>

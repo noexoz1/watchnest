@@ -7,7 +7,7 @@ import { ChipScroller } from "@/components/discover/ChipScroller";
 import { FilterTabs, parsePage, parseSort, SORT_LABELS } from "@/components/discover/FilterTabs";
 import { MediaGrid, MediaGridSkeleton } from "@/components/media/MediaRow";
 import { Pagination } from "@/components/media/Pagination";
-import { findPlatform, getPlatforms } from "@/lib/tmdb/platforms";
+import { findPlatform, getPlatforms, REGION_NAMES } from "@/lib/tmdb/platforms";
 import { discoverMedia } from "@/lib/tmdb/tmdb";
 import type { DiscoverSort, MediaType } from "@/lib/tmdb/types";
 import { tmdbImage } from "@/lib/tmdb/urls";
@@ -15,7 +15,8 @@ import { ListTransition } from "@/components/motion/ListTransition";
 import { PageTransition } from "@/components/motion/PageTransition";
 
 // "What's on Netflix?": the titles included in one streaming subscription in
-// Turkey. Movies or series, by popularity, release date or rating. Like the
+// Turkey (Apple TV: the US, see platforms.ts). Movies or series, by popularity,
+// release date or rating. Like the
 // genre pages, the platform is in the path and the filters are query
 // parameters. TMDB doesn't say when a title was added to a service, so
 // "Newest" means the most recently released titles available there.
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const platform = await loadPlatform(params);
   return {
     title: `What's on ${platform.name}`,
-    description: `Popular and new movies and series on ${platform.name} in Turkey. Add them to your watchlist on WatchNest.`,
+    description: `Popular and new movies and series on ${platform.name}. Add them to your watchlist on WatchNest.`,
     alternates: { canonical: `/platforms/${platform.slug}` },
   };
 }
@@ -70,7 +71,9 @@ async function PlatformHeader({ params }: Pick<Props, "params">) {
         )}
         <div>
           <h1 className="font-display text-5xl leading-none tracking-wide sm:text-6xl">{platform.name}</h1>
-          <p className="mt-1 text-muted">What&apos;s on {platform.name} in Turkey right now</p>
+          <p className="mt-1 text-muted">
+            What&apos;s on {platform.name} in {REGION_NAMES[platform.region]} right now
+          </p>
         </div>
       </div>
 
@@ -107,7 +110,12 @@ async function PlatformResults({ params, searchParams }: Pick<Props, "params" | 
   const mediaType: MediaType = query.type === "tv" ? "tv" : "movie";
   const sort = parseSort(query.sort);
   const page = parsePage(query.page);
-  const { results, totalPages, totalResults } = await discoverMedia(mediaType, { platform: platform.id }, sort, page);
+  const { results, totalPages, totalResults } = await discoverMedia(
+    mediaType,
+    { platform: platform.id, region: platform.region },
+    sort,
+    page,
+  );
 
   const pathname = `/platforms/${platform.slug}`;
   // Only non-default values go in the URL, so the plain URL stays canonical.
@@ -141,6 +149,12 @@ async function PlatformResults({ params, searchParams }: Pick<Props, "params" | 
           {totalResults.toLocaleString("en-US")} {mediaType === "movie" ? "movies" : "series"}
         </p>
       </div>
+      {platform.region !== "TR" && (
+        <p className="-mt-3 mb-6 text-sm text-muted">
+          TMDB has no complete {platform.name} catalogue for Turkey, so this list shows the US one. {platform.name}
+          &apos;s own shows are the same everywhere; some licensed films may differ.
+        </p>
+      )}
       {sort === "new" && (
         <p className="-mt-3 mb-6 text-sm text-muted">
           Most recently released titles you can watch on {platform.name} with a subscription.

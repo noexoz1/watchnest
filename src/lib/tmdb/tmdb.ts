@@ -194,8 +194,9 @@ const SORTS: Record<DiscoverSort, (mediaType: MediaType, filter: DiscoverFilter)
   }),
 };
 
-/** What to list: titles of one genre, or titles included in one streaming subscription. */
-export type DiscoverFilter = { genre?: number; platform?: number };
+/** What to list: titles of one genre, or titles included in one streaming
+    subscription (in `region`, Turkey by default). */
+export type DiscoverFilter = { genre?: number; platform?: number; region?: string };
 
 /** One page (20 titles) of a genre or a platform, in the chosen order. */
 export async function discoverMedia(
@@ -214,7 +215,7 @@ export async function discoverMedia(
     ...(filter.platform
       ? {
           with_watch_providers: String(filter.platform),
-          watch_region: WATCH_REGION,
+          watch_region: filter.region ?? WATCH_REGION,
           with_watch_monetization_types: "flatrate",
         }
       : {}),
@@ -228,13 +229,11 @@ export async function discoverMedia(
   };
 }
 
-/** Logos for the given streaming services in Turkey, keyed by TMDB provider id. */
+/** Logos of all streaming services TMDB knows (every country), keyed by provider id. */
 export async function getProviderLogos(): Promise<Record<number, string | null>> {
   "use cache";
   cacheLife("weeks");
-  const data = await tmdbFetch<{ results: RawProvider[] }>("/watch/providers/movie", {
-    watch_region: WATCH_REGION,
-  });
+  const data = await tmdbFetch<{ results: RawProvider[] }>("/watch/providers/movie");
   return Object.fromEntries(data.results.map((p) => [p.provider_id, p.logo_path]));
 }
 
