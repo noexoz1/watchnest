@@ -19,7 +19,7 @@ export default function ProfilePage() {
       <Suspense
         fallback={
           <>
-            <div className="mb-8 h-9 w-48 animate-pulse rounded bg-zinc-800" />
+            <div className="mb-8 h-9 w-48 animate-pulse rounded bg-surface-2" />
             <MediaGridSkeleton count={6} />
           </>
         }
@@ -67,8 +67,8 @@ async function ProfileContent() {
         <h1 className="text-3xl font-semibold">Hi, {user.username}</h1>
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {statCards.map((card) => (
-            <div key={card.label} className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-4">
-              <dt className="text-xs text-zinc-400">{card.label}</dt>
+            <div key={card.label} className="rounded-lg border border-line bg-surface/60 p-4">
+              <dt className="text-xs text-muted">{card.label}</dt>
               <dd className="mt-1 text-2xl font-semibold">{card.value}</dd>
             </div>
           ))}
@@ -98,7 +98,7 @@ async function ProfileContent() {
               const href = mediaPath(fromDbMediaType(review.mediaType), review.tmdbId, review.title);
               const poster = tmdbImage(review.posterPath, "w185");
               return (
-                <li key={review.id} className="flex gap-4 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+                <li key={review.id} className="flex gap-4 rounded-lg border border-line bg-surface/60 p-3">
                   {/* Same destination as the title link next to it, so it is hidden from
                       keyboard and screen readers to avoid a duplicate, unnamed link. */}
                   <Link
@@ -106,17 +106,17 @@ async function ProfileContent() {
                     tabIndex={-1}
                     aria-hidden
                     // self-start: don't stretch to the height of a long review.
-                    className="relative aspect-[2/3] w-14 shrink-0 self-start overflow-hidden rounded bg-zinc-800"
+                    className="relative aspect-[2/3] w-14 shrink-0 self-start overflow-hidden rounded bg-surface-2"
                   >
                     {poster && <Image src={poster} alt="" fill sizes="56px" className="object-cover" />}
                   </Link>
                   <div className="min-w-0">
-                    <Link href={href} className="font-medium hover:text-amber-400">
+                    <Link href={href} className="font-medium hover:text-accent-text">
                       {review.title || "Untitled"}
                     </Link>
-                    <p className="text-sm font-semibold text-amber-400">★ {review.rating}/10</p>
+                    <p className="text-sm font-semibold text-accent-text">★ {review.rating}/10</p>
                     {review.text && (
-                      <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-zinc-300">{review.text}</p>
+                      <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-subtle">{review.text}</p>
                     )}
                   </div>
                 </li>
@@ -136,7 +136,7 @@ function ProfileSection({ title, count, children }: { title: string; count: numb
   return (
     <section aria-labelledby={id}>
       <h2 id={id} className="mb-4 text-xl font-semibold">
-        {title} <span className="text-base font-normal text-zinc-400">({count})</span>
+        {title} <span className="text-base font-normal text-muted">({count})</span>
       </h2>
       {children}
     </section>
@@ -145,9 +145,9 @@ function ProfileSection({ title, count, children }: { title: string; count: numb
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <p className="rounded-lg border border-dashed border-zinc-800 p-6 text-sm text-zinc-400">
+    <p className="rounded-lg border border-dashed border-line p-6 text-sm text-muted">
       {text}{" "}
-      <Link href="/search" className="text-amber-400 underline underline-offset-4 hover:text-amber-300">
+      <Link href="/search" className="text-accent-text underline underline-offset-4 hover:text-accent-strong">
         Find something to watch
       </Link>
     </p>

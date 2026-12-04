@@ -16,11 +16,11 @@ export default function LoginPage() {
         <RedirectIfSignedIn />
       </Suspense>
       <h1 className="mb-2 text-2xl font-semibold">Welcome back</h1>
-      <p className="mb-8 text-sm text-zinc-400">Log in to see your watchlist.</p>
+      <p className="mb-8 text-sm text-muted">Log in to see your watchlist.</p>
       <LoginForm />
-      <p className="mt-6 text-sm text-zinc-400">
+      <p className="mt-6 text-sm text-muted">
         New to WatchNest?{" "}
-        <Link href="/register" className="text-amber-400 underline underline-offset-4 hover:text-amber-300">
+        <Link href="/register" className="text-accent-text underline underline-offset-4 hover:text-accent-strong">
           Create an account
         </Link>
       </p>

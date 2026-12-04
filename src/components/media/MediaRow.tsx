@@ -45,8 +45,8 @@ export function MediaGridSkeleton({ count = 12 }: { count?: number }) {
     <ul aria-hidden className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
       {Array.from({ length: count }, (_, i) => (
         <li key={i} className="flex flex-col gap-2">
-          <div className="aspect-[2/3] animate-pulse rounded-lg bg-zinc-800" />
-          <div className="h-4 w-3/4 animate-pulse rounded bg-zinc-800" />
+          <div className="aspect-[2/3] animate-pulse rounded-lg bg-surface-2" />
+          <div className="h-4 w-3/4 animate-pulse rounded bg-surface-2" />
         </li>
       ))}
     </ul>

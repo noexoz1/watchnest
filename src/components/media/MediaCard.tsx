@@ -22,9 +22,9 @@ export function MediaCard({
   return (
     <Link
       href={mediaPath(item.mediaType, item.id, item.title)}
-      className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+      className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
-      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-zinc-800">
+      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2">
         {poster ? (
           <Image
             src={poster}
@@ -36,11 +36,12 @@ export function MediaCard({
             className="object-cover transition duration-300 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full items-center justify-center p-2 text-center text-sm text-zinc-400">
+          <div className="flex h-full items-center justify-center p-2 text-center text-sm text-muted">
             No poster
           </div>
         )}
         {item.voteAverage > 0 && (
+          // Sits on the poster image, so it stays dark in both themes.
           <span className="absolute left-2 top-2 rounded bg-zinc-950/80 px-1.5 py-0.5 text-xs font-medium text-amber-400">
             ★ {item.voteAverage.toFixed(1)}
           </span>
@@ -49,8 +50,8 @@ export function MediaCard({
       <div>
         {/* Not a heading: a page of 20 cards would flood screen readers' heading list,
             and the cards appear under both h1 and h2 sections. */}
-        <p className="line-clamp-2 text-sm font-medium group-hover:text-amber-400">{item.title}</p>
-        <p className="text-xs text-zinc-400">
+        <p className="line-clamp-2 text-sm font-medium group-hover:text-accent-text">{item.title}</p>
+        <p className="text-xs text-muted">
           {item.mediaType === "movie" ? "Movie" : "Series"}
           {item.year && ` · ${item.year}`}
         </p>

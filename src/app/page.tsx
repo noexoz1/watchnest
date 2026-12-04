@@ -26,9 +26,9 @@ export default function Home() {
       <section>
         <h1 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-5xl">
           Every movie and series you want to watch,{" "}
-          <span className="text-amber-400">in one place.</span>
+          <span className="text-accent-text">in one place.</span>
         </h1>
-        <p className="mt-4 max-w-xl text-zinc-400 sm:text-lg">
+        <p className="mt-4 max-w-xl text-muted sm:text-lg">
           Search millions of titles, build your watchlist, and rate what you&apos;ve seen.
         </p>
         <div className="mt-6 flex min-h-12 flex-wrap gap-3">
@@ -52,8 +52,8 @@ export default function Home() {
   );
 }
 
-const primaryButton = "rounded-md bg-amber-400 px-5 py-3 font-medium text-zinc-950 hover:bg-amber-300";
-const secondaryButton = "rounded-md border border-zinc-700 px-5 py-3 hover:bg-zinc-800";
+const primaryButton = "rounded-md bg-accent px-5 py-3 font-medium text-on-accent hover:bg-accent-hover";
+const secondaryButton = "rounded-md border border-line-strong px-5 py-3 hover:bg-surface-2";
 
 // Signed-in users get shortcuts to their lists instead of sign-up buttons.
 async function HeroActions() {

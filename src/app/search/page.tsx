@@ -36,7 +36,7 @@ async function SearchResults({ searchParams }: Pick<PageProps<"/search">, "searc
     return (
       <>
         <h1 className="mb-2 text-2xl font-semibold">Search</h1>
-        <p className="text-zinc-400">Type a movie or series name in the search box above.</p>
+        <p className="text-muted">Type a movie or series name in the search box above.</p>
       </>
     );
   }
@@ -46,7 +46,7 @@ async function SearchResults({ searchParams }: Pick<PageProps<"/search">, "searc
   return (
     <>
       <h1 className="mb-1 text-2xl font-semibold">Results for “{query}”</h1>
-      <p className="mb-6 text-sm text-zinc-400" aria-live="polite">
+      <p className="mb-6 text-sm text-muted" aria-live="polite">
         {totalResults === 0 ? "No titles found." : `${totalResults.toLocaleString("en-US")} titles found`}
       </p>
       {results.length > 0 && <MediaGrid items={results} priority />}
@@ -55,18 +55,18 @@ async function SearchResults({ searchParams }: Pick<PageProps<"/search">, "searc
           {page > 1 && (
             <Link
               href={{ pathname: "/search", query: { q: query, page: page - 1 } }}
-              className="rounded-md border border-zinc-700 px-4 py-2 hover:bg-zinc-800"
+              className="rounded-md border border-line-strong px-4 py-2 hover:bg-surface-2"
             >
               ← Previous
             </Link>
           )}
-          <span className="text-zinc-400">
+          <span className="text-muted">
             Page {page} of {totalPages}
           </span>
           {page < totalPages && (
             <Link
               href={{ pathname: "/search", query: { q: query, page: page + 1 } }}
-              className="rounded-md border border-zinc-700 px-4 py-2 hover:bg-zinc-800"
+              className="rounded-md border border-line-strong px-4 py-2 hover:bg-surface-2"
             >
               Next →
             </Link>

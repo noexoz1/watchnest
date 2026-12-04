@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { THEME_SCRIPT } from "@/components/layout/ThemeToggle";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -31,12 +32,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      // THEME_SCRIPT sets data-theme before React hydrates; that difference is expected.
+      suppressHydrationWarning
     >
+      <head>
+        {/* Runs before the first paint so a saved light theme doesn't flash dark. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">
         {/* First stop for keyboard users: jump past the header straight to the page content. */}
         <a
           href="#main"
-          className="sr-only rounded-md bg-amber-400 px-4 py-2 font-medium text-zinc-950 focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50"
+          className="sr-only rounded-md bg-accent px-4 py-2 font-medium text-on-accent focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50"
         >
           Skip to content
         </a>
