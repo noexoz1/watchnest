@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ViewTransition } from "react";
+import { QuickAddButton } from "@/components/library/QuickAddButton";
 import { IntentLink } from "./IntentLink";
 import type { MediaSummary, MediaType } from "@/lib/tmdb/types";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
@@ -29,50 +30,56 @@ export function MediaCard({
 }) {
   const poster = tmdbImage(item.posterPath, "w342");
 
+  // The quick-add button sits next to the link, not inside it: a button inside
+  // a link is invalid HTML and confuses keyboard and screen-reader users.
+  // `group/card` is the hover area for both; `group` (the link) handles focus.
   return (
-    <IntentLink
-      href={mediaPath(item.mediaType, item.id, item.title)}
-      className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus"
-    >
-      <PosterTransition name={morph ? posterTransitionName(item.mediaType, item.id) : null}>
-        {/* data-tilt: tilts towards the mouse (TiltLayer + globals.css). */}
-        <div
-          data-tilt
-          className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2 group-hover:shadow-xl group-hover:shadow-black/40 group-focus-visible:shadow-xl motion-safe:group-hover:-translate-y-1.5 motion-safe:group-focus-visible:-translate-y-1.5"
-        >
-          {poster ? (
-            <Image
-              src={poster}
-              alt={`Poster of ${item.title}`}
-              fill
-              sizes={sizes}
-              loading={priority ? "eager" : "lazy"}
-              fetchPriority={priority ? "high" : "auto"}
-              className="object-cover transition duration-500 motion-safe:group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center p-2 text-center text-sm text-muted">
-              No poster
-            </div>
-          )}
-          {item.voteAverage > 0 && (
-            // Sits on the poster image, so it stays dark in both themes.
-            <span className="absolute left-2 top-2 rounded bg-zinc-950/80 px-1.5 py-0.5 text-xs font-medium text-amber-400">
-              ★ {item.voteAverage.toFixed(1)}
-            </span>
-          )}
-        </div>
-      </PosterTransition>
-      <div>
-        {/* Not a heading: a page of 20 cards would flood screen readers' heading list,
+    <div className="group/card relative">
+      <IntentLink
+        href={mediaPath(item.mediaType, item.id, item.title)}
+        className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      >
+        <PosterTransition name={morph ? posterTransitionName(item.mediaType, item.id) : null}>
+          {/* data-tilt: tilts towards the mouse (TiltLayer + globals.css). */}
+          <div
+            data-tilt
+            className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2 group-hover/card:shadow-xl group-hover/card:shadow-black/40 group-focus-visible:shadow-xl motion-safe:group-hover/card:-translate-y-1.5 motion-safe:group-focus-visible:-translate-y-1.5"
+          >
+            {poster ? (
+              <Image
+                src={poster}
+                alt={`Poster of ${item.title}`}
+                fill
+                sizes={sizes}
+                loading={priority ? "eager" : "lazy"}
+                fetchPriority={priority ? "high" : "auto"}
+                className="object-cover transition duration-500 motion-safe:group-hover/card:scale-105"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center p-2 text-center text-sm text-muted">
+                No poster
+              </div>
+            )}
+            {item.voteAverage > 0 && (
+              // Sits on the poster image, so it stays dark in both themes.
+              <span className="absolute left-2 top-2 rounded bg-zinc-950/80 px-1.5 py-0.5 text-xs font-medium text-amber-400">
+                ★ {item.voteAverage.toFixed(1)}
+              </span>
+            )}
+          </div>
+        </PosterTransition>
+        <div>
+          {/* Not a heading: a page of 20 cards would flood screen readers' heading list,
             and the cards appear under both h1 and h2 sections. */}
-        <p className="line-clamp-2 text-sm font-medium group-hover:text-accent-text">{item.title}</p>
-        <p className="text-xs text-muted">
-          {item.mediaType === "movie" ? "Movie" : "Series"}
-          {item.year && ` · ${item.year}`}
-        </p>
-      </div>
-    </IntentLink>
+          <p className="line-clamp-2 text-sm font-medium group-hover/card:text-accent-text">{item.title}</p>
+          <p className="text-xs text-muted">
+            {item.mediaType === "movie" ? "Movie" : "Series"}
+            {item.year && ` · ${item.year}`}
+          </p>
+        </div>
+      </IntentLink>
+      <QuickAddButton mediaType={item.mediaType} tmdbId={item.id} title={item.title} />
+    </div>
   );
 }
 

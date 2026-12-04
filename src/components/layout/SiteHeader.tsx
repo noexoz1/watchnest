@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
+import { LibrarySync } from "@/components/library/LibrarySync";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getLibraryStatuses } from "@/lib/data/library";
 import { getPlatforms } from "@/lib/tmdb/platforms";
 import { tmdbImage } from "@/lib/tmdb/urls";
 import { PlatformsMenu } from "./PlatformsMenu";
@@ -61,12 +63,15 @@ async function Platforms() {
   );
 }
 
+const NO_ITEMS = {};
+
 async function UserMenu() {
   const user = await getCurrentUser();
 
   if (!user) {
     return (
       <div className="flex items-center gap-2 text-sm">
+        <LibrarySync signedIn={false} items={NO_ITEMS} />
         <Link href="/login" className="rounded-md px-3 py-2 hover:bg-surface-2">
           Log in
         </Link>
@@ -80,8 +85,12 @@ async function UserMenu() {
     );
   }
 
+  // The user's list, for the quick-add buttons on poster cards (see LibrarySync).
+  const items = await getLibraryStatuses(user.id);
+
   return (
     <div className="flex items-center gap-2 text-sm">
+      <LibrarySync signedIn items={items} />
       <Link href="/profile" className="rounded-md px-3 py-2 hover:bg-surface-2">
         {user.username}
       </Link>
