@@ -11,7 +11,6 @@ import { getDetails } from "@/lib/tmdb/tmdb";
 import type { MediaDetails, MediaType } from "@/lib/tmdb/types";
 import { mediaPath, parseMediaId, slugify, tmdbImage } from "@/lib/tmdb/urls";
 import { MediaRow } from "./MediaRow";
-import { posterTransitionName } from "./MediaCard";
 import { TrailerButton } from "./TrailerButton";
 import { WhereToWatch } from "./WhereToWatch";
 import { PageTransition } from "@/components/motion/PageTransition";
@@ -51,7 +50,15 @@ export async function detailsMetadata(mediaType: MediaType, params: Params): Pro
 export function MediaDetailsPage({ mediaType, params }: { mediaType: MediaType; params: Params }) {
   return (
     <PageTransition>
-      <Suspense fallback={<DetailsSkeleton />}>
+      {/* Suspense reveal: if the title isn't ready yet, the skeleton fades out
+          and the page fades in over it instead of popping in (globals.css). */}
+      <Suspense
+        fallback={
+          <ViewTransition exit="skeleton-exit" default="none">
+            <DetailsSkeleton />
+          </ViewTransition>
+        }
+      >
         <DetailsContent mediaType={mediaType} params={params} />
       </Suspense>
     </PageTransition>
@@ -60,7 +67,14 @@ export function MediaDetailsPage({ mediaType, params }: { mediaType: MediaType; 
 
 async function DetailsContent({ mediaType, params }: { mediaType: MediaType; params: Params }) {
   const item = await loadDetails(mediaType, params);
-  return <DetailsView item={item} />;
+  // Keyed by title: going from one title straight to another ("More like
+  // this") keeps the page mounted, so the key makes the old one fade out and
+  // the new one fade in.
+  return (
+    <ViewTransition key={`${item.mediaType}-${item.id}`} enter="details-enter" exit="page-exit" default="none">
+      <DetailsView item={item} />
+    </ViewTransition>
+  );
 }
 
 function DetailsView({ item }: { item: MediaDetails }) {
@@ -90,24 +104,20 @@ function DetailsView({ item }: { item: MediaDetails }) {
           {/* sm:self-start: in the side-by-side layout a flex item stretches to the
               row's height by default. Signed-in users get a taller column (rating +
               review form), which stretched the poster into a tall, blurry crop. */}
-          {/* Same transition name as the card that was clicked: the poster grows
-              from the card into this spot (see MediaCard). */}
-          <ViewTransition name={posterTransitionName(item.mediaType, item.id)} share="morph" default="none">
-            <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-2xl sm:mx-0 sm:w-64 sm:self-start">
-              {poster ? (
-                <Image
-                  src={poster}
-                  alt={`Poster of ${item.title}`}
-                  fill
-                  preload
-                  sizes="(min-width: 640px) 256px, 192px"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-muted">No poster</div>
-              )}
-            </div>
-          </ViewTransition>
+          <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-2xl sm:mx-0 sm:w-64 sm:self-start">
+            {poster ? (
+              <Image
+                src={poster}
+                alt={`Poster of ${item.title}`}
+                fill
+                preload
+                sizes="(min-width: 640px) 256px, 192px"
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-muted">No poster</div>
+            )}
+          </div>
 
           <div className="flex flex-col gap-4">
             <div>
@@ -273,7 +283,11 @@ function DetailsSkeleton() {
   return (
     // min-h-svh keeps the footer below the fold until the real content arrives,
     // so the page doesn't jump (layout shift / CLS).
-    <div aria-hidden className="mx-auto flex min-h-svh max-w-6xl flex-col gap-8 px-4 pt-10 sm:flex-row sm:pt-16">
+    // skeleton-delay: invisible for the first moment, so a quick load shows no grey boxes at all.
+    <div
+      aria-hidden
+      className="skeleton-delay mx-auto flex min-h-svh max-w-6xl flex-col gap-8 px-4 pt-10 sm:flex-row sm:pt-16"
+    >
       <div className="mx-auto aspect-[2/3] w-48 animate-pulse rounded-lg bg-surface-2 sm:mx-0 sm:w-64" />
       <div className="flex flex-1 flex-col gap-4">
         <div className="h-9 w-2/3 animate-pulse rounded bg-surface-2" />

@@ -6,8 +6,7 @@ import { quickAdd } from "@/app/actions/library";
 import type { MediaType } from "@/lib/tmdb/types";
 import { libraryStore, useLibrary } from "./library-store";
 
-// Add/remove logic shared by the poster card's "+" button and the hover
-// preview. The list updates on screen at once (optimistic); the server's
+// Add/remove logic for the hover preview's watchlist button. The list updates on screen at once (optimistic); the server's
 // answer confirms it or undoes it. `bursts` counts successful adds, so the
 // button can replay its "added" animation each time.
 export function useQuickAdd(mediaType: MediaType, tmdbId: number, title: string) {

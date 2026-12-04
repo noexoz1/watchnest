@@ -6,7 +6,7 @@ import { ViewTransition } from "react";
 // layout stays mounted across navigations, so its enter/exit would never run.
 // `default="none"`: no animation for other updates, such as a list refresh.
 // Navigating between two pages of the same kind (one film to another) keeps
-// this component mounted, so only the poster morph plays there.
+// this component mounted; the details page fades its content itself (keyed).
 export function PageTransition({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition enter="page-enter" exit="page-exit" default="none">

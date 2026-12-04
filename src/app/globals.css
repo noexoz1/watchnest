@@ -97,25 +97,14 @@ body {
     }
   }
 
-  /* Feedback: a check mark that pops in, and a ring that spreads out once. */
+  /* Feedback: a check mark that pops in after adding a title. */
   --animate-pop: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
-  --animate-ring: ring 0.6s ease-out both;
   /* Hover preview grows from the size of the card it belongs to (--from). */
   --animate-preview-in: preview-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
   @keyframes pop {
     from {
       transform: scale(0.4);
-      opacity: 0;
-    }
-  }
-  @keyframes ring {
-    from {
-      transform: scale(1);
-      opacity: 0.7;
-    }
-    to {
-      transform: scale(1.9);
       opacity: 0;
     }
   }
@@ -220,20 +209,7 @@ body {
   opacity: 1;
 }
 
-/* Poster morph between a card and the details page (React <ViewTransition>). */
-::view-transition-group(.morph) {
-  animation-duration: 400ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-::view-transition-image-pair(.morph) {
-  animation-name: via-blur;
-}
-@keyframes via-blur {
-  30% {
-    filter: blur(3px);
-  }
-}
-/* Clicks during the short animation still reach the new page. */
+/* Clicks during the short page animations still reach the new page. */
 ::view-transition {
   pointer-events: none;
 }
@@ -248,13 +224,32 @@ body {
     260ms ease-out 100ms both vt-fade,
     420ms cubic-bezier(0.2, 0.8, 0.2, 1) both vt-rise;
 }
-/* Same page, new list (another sort, tab or page number): a plain crossfade.
-   Posters that are in both lists move to their new spot (the morph above). */
+/* Same page, new list (another sort, tab or page number): a plain crossfade. */
 ::view-transition-old(.grid-exit) {
   animation: 150ms ease-in both vt-fade reverse;
 }
 ::view-transition-new(.grid-enter) {
   animation: 250ms ease-out 80ms both vt-fade;
+}
+/* Details page: when its data arrives after the skeleton, or when going from one
+   title to another, the content fades in. A fade, not a slide: a poster sliding
+   in from the card looked wrong when the same title was on the page twice, and
+   a fade also makes the short wait feel shorter. */
+::view-transition-old(.skeleton-exit) {
+  animation: 120ms ease-in both vt-fade reverse;
+}
+::view-transition-new(.details-enter) {
+  animation: 300ms ease-out 60ms both vt-fade;
+}
+/* The skeleton stays invisible for its first 250 ms: a quick load goes straight
+   from the old page to the new one without a flash of grey boxes. */
+.skeleton-delay {
+  animation: skeleton-in 0.3s ease-out 0.25s both;
+}
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes vt-fade {
   from {

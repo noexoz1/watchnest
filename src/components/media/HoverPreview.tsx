@@ -8,19 +8,22 @@ import { useQuickAdd } from "@/components/library/useQuickAdd";
 import type { PreviewData } from "./MediaCard";
 
 const WIDTH = 320; // px, matches w-80
-const DELAY = 600; // ms of resting on a card before the preview opens
+const REST = 750; // ms the mouse must stay still on a card before the preview opens
+const JITTER = 6; // px of movement still counted as "still"
 const MARGIN = 12; // px kept free at the edges of the window
 
 type Open = { data: PreviewData; rect: DOMRect };
 
 // When the mouse rests on a poster card, a larger card grows out of it with the
 // backdrop, rating, summary, an add-to-watchlist button and a details link.
+// This is the only quick-add control: an earlier "+" on the card itself got
+// covered by the preview just as the user reached for it.
 //
 // Like TiltLayer, it is one component for the whole site: it reads the card's
 // data-preview attribute, so the cards stay plain server-rendered HTML.
 // Mouse only: on touch screens a tap simply opens the page. It is an extra for
 // mouse users, so it's hidden from screen readers and skipped by the keyboard
-// (aria-hidden, tabIndex -1); the same actions are on the card and its page.
+// (aria-hidden, tabIndex -1); the same actions are on the title's details page.
 export function HoverPreview() {
   const [open, setOpen] = useState<Open | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -30,6 +33,7 @@ export function HoverPreview() {
     let current: HTMLElement | null = null;
     let showTimer = 0;
     let hideTimer = 0;
+    let anchor = { x: 0, y: 0 }; // where the mouse was when the rest timer started
 
     const close = () => {
       clearTimeout(showTimer);
@@ -45,8 +49,7 @@ export function HoverPreview() {
         clearTimeout(hideTimer); // moved onto the preview: keep it
         return;
       }
-      // Over the card's own "+" button the user wants that button, not a preview.
-      const card = target.closest("button") ? null : target.closest<HTMLElement>("[data-preview]");
+      const card = target.closest<HTMLElement>("[data-preview]");
       if (card === current) {
         clearTimeout(hideTimer);
         return;
@@ -54,17 +57,33 @@ export function HoverPreview() {
       current = card;
       clearTimeout(showTimer);
       hideTimer = window.setTimeout(() => setOpen(null), 120);
+      if (card) startRest(event);
+    };
+
+    // Hover intent: the preview only opens once the mouse has rested on a card,
+    // not while it is passing over cards on its way somewhere else. Every real
+    // movement restarts the wait.
+    const startRest = (event: PointerEvent) => {
+      anchor = { x: event.clientX, y: event.clientY };
+      clearTimeout(showTimer);
+      showTimer = window.setTimeout(show, REST);
+    };
+    const onMove = (event: PointerEvent) => {
+      if (!current || event.pointerType !== "mouse") return;
+      if (panelRef.current?.contains(event.target as Node)) return; // using the open preview
+      if (Math.hypot(event.clientX - anchor.x, event.clientY - anchor.y) > JITTER) startRest(event);
+    };
+    const show = () => {
+      const card = current;
       if (!card) return;
-      showTimer = window.setTimeout(() => {
-        try {
-          const data = JSON.parse(card.dataset.preview ?? "") as PreviewData;
-          // Grow from the poster, not the whole card (which includes the title below it).
-          const poster = card.querySelector("[data-tilt]") ?? card;
-          setOpen({ data, rect: poster.getBoundingClientRect() });
-        } catch {
-          // Malformed data: no preview for this card.
-        }
-      }, DELAY);
+      try {
+        const data = JSON.parse(card.dataset.preview ?? "") as PreviewData;
+        // Grow from the poster, not the whole card (which includes the title below it).
+        const poster = card.querySelector("[data-tilt]") ?? card;
+        setOpen({ data, rect: poster.getBoundingClientRect() });
+      } catch {
+        // Malformed data: no preview for this card.
+      }
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -75,6 +94,7 @@ export function HoverPreview() {
     };
 
     document.addEventListener("pointerover", onOver, { passive: true });
+    document.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKey);
     // The panel is fixed in place, so close it when anything scrolls (rows too) or the page changes.
@@ -86,6 +106,7 @@ export function HoverPreview() {
       clearTimeout(showTimer);
       clearTimeout(hideTimer);
       document.removeEventListener("pointerover", onOver);
+      document.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", close, { capture: true });

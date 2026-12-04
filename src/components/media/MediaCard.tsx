@@ -1,6 +1,5 @@
 import Image from "next/image";
-import { ViewTransition } from "react";
-import { QuickAddButton } from "@/components/library/QuickAddButton";
+import { LibraryBadge } from "@/components/library/LibraryBadge";
 import { IntentLink } from "./IntentLink";
 import type { MediaSummary, MediaType } from "@/lib/tmdb/types";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
@@ -9,65 +8,53 @@ import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
 export const ROW_SIZES = "(min-width: 1024px) 176px, (min-width: 640px) 160px, 144px";
 export const GRID_SIZES = "(min-width: 1024px) 180px, (min-width: 640px) 25vw, 45vw";
 
-/** Shared by a card's poster and the details page poster, so one morphs into the other. */
-export function posterTransitionName(mediaType: MediaType, id: number) {
-  return `poster-${mediaType}-${id}`;
-}
-
 export function MediaCard({
   item,
   sizes = GRID_SIZES,
   priority = false,
-  morph = true,
 }: {
   item: MediaSummary;
   sizes?: string;
   /** For the first cards on screen: load right away instead of lazily (faster LCP). */
   priority?: boolean;
-  /** Poster grows into the details page on click. Transition names must be unique
-      on a page, so pass false for a title that already has a card higher up. */
-  morph?: boolean;
 }) {
   const poster = tmdbImage(item.posterPath, "w342");
 
-  // The quick-add button sits next to the link, not inside it: a button inside
-  // a link is invalid HTML and confuses keyboard and screen-reader users.
-  // `group/card` is the hover area for both; `group` (the link) handles focus.
+  // `group/card` is the hover area; `group` (the link) handles keyboard focus.
+  // Adding to the watchlist happens in the hover preview (data-preview) or on
+  // the details page; the card itself only shows whether the title is on your list.
   return (
     <div className="group/card relative" data-preview={previewData(item)}>
       <IntentLink
         href={mediaPath(item.mediaType, item.id, item.title)}
         className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
-        <PosterTransition name={morph ? posterTransitionName(item.mediaType, item.id) : null}>
-          {/* data-tilt: tilts towards the mouse (TiltLayer + globals.css). */}
-          <div
-            data-tilt
-            className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2 group-hover/card:shadow-xl group-hover/card:shadow-black/40 group-focus-visible:shadow-xl motion-safe:group-hover/card:-translate-y-1.5 motion-safe:group-focus-visible:-translate-y-1.5"
-          >
-            {poster ? (
-              <Image
-                src={poster}
-                alt={`Poster of ${item.title}`}
-                fill
-                sizes={sizes}
-                loading={priority ? "eager" : "lazy"}
-                fetchPriority={priority ? "high" : "auto"}
-                className="object-cover transition duration-500 motion-safe:group-hover/card:scale-105"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center p-2 text-center text-sm text-muted">
-                No poster
-              </div>
-            )}
-            {item.voteAverage > 0 && (
-              // Sits on the poster image, so it stays dark in both themes.
-              <span className="absolute left-2 top-2 rounded bg-zinc-950/80 px-1.5 py-0.5 text-xs font-medium text-amber-400">
-                ★ {item.voteAverage.toFixed(1)}
-              </span>
-            )}
-          </div>
-        </PosterTransition>
+        {/* data-tilt: tilts towards the mouse (TiltLayer + globals.css). */}
+        <div
+          data-tilt
+          className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2 group-hover/card:shadow-xl group-hover/card:shadow-black/40 group-focus-visible:shadow-xl motion-safe:group-hover/card:-translate-y-1.5 motion-safe:group-focus-visible:-translate-y-1.5"
+        >
+          {poster ? (
+            <Image
+              src={poster}
+              alt={`Poster of ${item.title}`}
+              fill
+              sizes={sizes}
+              loading={priority ? "eager" : "lazy"}
+              fetchPriority={priority ? "high" : "auto"}
+              className="object-cover transition duration-500 motion-safe:group-hover/card:scale-105"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center p-2 text-center text-sm text-muted">No poster</div>
+          )}
+          {item.voteAverage > 0 && (
+            // Sits on the poster image, so it stays dark in both themes.
+            <span className="absolute left-2 top-2 rounded bg-zinc-950/80 px-1.5 py-0.5 text-xs font-medium text-amber-400">
+              ★ {item.voteAverage.toFixed(1)}
+            </span>
+          )}
+          <LibraryBadge mediaType={item.mediaType} tmdbId={item.id} />
+        </div>
         <div>
           {/* Not a heading: a page of 20 cards would flood screen readers' heading list,
             and the cards appear under both h1 and h2 sections. */}
@@ -78,17 +65,7 @@ export function MediaCard({
           </p>
         </div>
       </IntentLink>
-      <QuickAddButton mediaType={item.mediaType} tmdbId={item.id} title={item.title} />
     </div>
-  );
-}
-
-function PosterTransition({ name, children }: { name: string | null; children: React.ReactNode }) {
-  if (!name) return children;
-  return (
-    <ViewTransition name={name} share="morph" default="none">
-      {children}
-    </ViewTransition>
   );
 }
 
