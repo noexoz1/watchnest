@@ -69,9 +69,118 @@
   --color-success: var(--success);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bebas);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* --- Motion -----------------------------------------------------------
+ * Entrance and intro animations are plain CSS: they start with the first
+ * paint, without waiting for JavaScript, and `motion-safe:` / the
+ * reduced-motion rule below turn them off for people who ask for less motion.
+ * Interactive effects that follow the pointer or scroll use the motion library.
+ */
+@theme {
+  --animate-fade-up: fade-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Home page intro: hidden unless BOOT_SCRIPT set data-intro on <html>. */
+.intro-splash {
+  display: none;
+}
+[data-intro] .intro-splash {
+  display: flex;
+  /* Fades itself out after ~1.5 s even if JavaScript never runs. */
+  animation: intro-out 0.45s ease-in 1.5s forwards;
+}
+[data-intro="skip"] .intro-splash {
+  animation: intro-out 0.2s ease-in forwards;
+}
+.intro-letter {
+  display: inline-block;
+  animation: intro-letter 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+.intro-bar {
+  transform-origin: left;
+  animation: intro-bar 0.55s cubic-bezier(0.6, 0, 0.2, 1) 0.45s both;
+}
+.intro-tagline {
+  animation: fade-up 0.5s ease-out 0.7s both;
+}
+
+@keyframes intro-letter {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes intro-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes intro-out {
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* Poster tilt: TiltLayer sets the variables from the mouse position. */
+[data-tilt] {
+  transform: perspective(700px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform 0.25s ease-out,
+    translate 0.3s,
+    box-shadow 0.3s;
+}
+[data-tilt]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(circle at var(--sx, 50%) var(--sy, 50%), rgb(255 255 255 / 0.22), transparent 60%);
+}
+[data-tilt]:hover::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-splash {
+    display: none !important;
+  }
+  [data-tilt] {
+    transform: none;
+  }
+  [data-tilt]::after {
+    display: none;
+  }
 }

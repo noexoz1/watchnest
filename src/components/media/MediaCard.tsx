@@ -3,8 +3,8 @@ import Link from "next/link";
 import type { MediaSummary } from "@/lib/tmdb/types";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
 
-// Image widths: phones show cards ~144px wide in sideways rows, or two per row in grids.
-export const ROW_SIZES = "(min-width: 1024px) 180px, (min-width: 640px) 25vw, 144px";
+// Image widths: rows use fixed card widths (144/160/176px); grids show two per row on phones.
+export const ROW_SIZES = "(min-width: 1024px) 176px, (min-width: 640px) 160px, 144px";
 export const GRID_SIZES = "(min-width: 1024px) 180px, (min-width: 640px) 25vw, 45vw";
 
 export function MediaCard({
@@ -24,7 +24,11 @@ export function MediaCard({
       href={mediaPath(item.mediaType, item.id, item.title)}
       className="group flex flex-col gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
-      <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2">
+      {/* data-tilt: tilts towards the mouse (TiltLayer + globals.css). */}
+      <div
+        data-tilt
+        className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2 group-hover:shadow-xl group-hover:shadow-black/40 group-focus-visible:shadow-xl motion-safe:group-hover:-translate-y-1.5 motion-safe:group-focus-visible:-translate-y-1.5"
+      >
         {poster ? (
           <Image
             src={poster}
@@ -33,7 +37,7 @@ export function MediaCard({
             sizes={sizes}
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "auto"}
-            className="object-cover transition duration-300 group-hover:scale-105"
+            className="object-cover transition duration-500 motion-safe:group-hover:scale-105"
           />
         ) : (
           <div className="flex h-full items-center justify-center p-2 text-center text-sm text-muted">

@@ -43,6 +43,7 @@ function toSummary(item: ListItem): MediaSummary {
     mediaType: fromDbMediaType(item.mediaType),
     title: item.title,
     posterPath: item.posterPath,
+    backdropPath: null,
     year: null,
     overview: "",
     voteAverage: 0,

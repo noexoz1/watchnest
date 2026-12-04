@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bebas_Neue, Geist, Geist_Mono } from "next/font/google";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { THEME_SCRIPT } from "@/components/layout/ThemeToggle";
+import { BOOT_SCRIPT } from "@/lib/boot-script";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -13,6 +13,13 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+// Condensed poster-style display face for the logo, hero and section titles.
+const bebasNeue = Bebas_Neue({
+  variable: "--font-bebas",
+  weight: "400",
   subsets: ["latin"],
 });
 
@@ -31,13 +38,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-      // THEME_SCRIPT sets data-theme before React hydrates; that difference is expected.
+      className={`${geistSans.variable} ${geistMono.variable} ${bebasNeue.variable} h-full antialiased`}
+      // BOOT_SCRIPT sets data-theme/data-intro before React hydrates; that difference is expected.
       suppressHydrationWarning
     >
       <head>
-        {/* Runs before the first paint so a saved light theme doesn't flash dark. */}
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {/* Runs before the first paint: saved theme + whether to play the intro. */}
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col font-sans">
         {/* First stop for keyboard users: jump past the header straight to the page content. */}

@@ -12,7 +12,7 @@ export function SiteHeader() {
         aria-label="Main"
         className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3"
       >
-        <Link href="/" className="text-lg font-semibold tracking-tight">
+        <Link href="/" className="font-display text-3xl leading-none tracking-wide">
           Watch<span className="text-accent-text">Nest</span>
         </Link>
         {/* Full-width second row on phones, inline between logo and menu on larger screens. */}

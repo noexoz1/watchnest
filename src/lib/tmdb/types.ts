@@ -9,6 +9,8 @@ export type MediaSummary = {
   title: string;
   year: string | null;
   posterPath: string | null;
+  /** Wide 16:9 image, used by the home page hero. */
+  backdropPath: string | null;
   overview: string;
   voteAverage: number;
 };
@@ -21,7 +23,6 @@ export type CastMember = {
 };
 
 export type MediaDetails = MediaSummary & {
-  backdropPath: string | null;
   tagline: string | null;
   genres: string[];
   /** Movie runtime in minutes, or episode runtime for TV. */

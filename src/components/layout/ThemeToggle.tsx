@@ -1,15 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { THEME_STORAGE_KEY as STORAGE_KEY } from "@/lib/boot-script";
 
-// The theme lives on <html data-theme="…"> and in localStorage. A small inline
-// script in the root layout (THEME_SCRIPT) applies the saved choice before the
-// first paint, so a light-theme user never sees a flash of the dark theme.
+// The theme lives on <html data-theme="…"> and in localStorage. BOOT_SCRIPT in
+// the root layout applies the saved choice before the first paint, so a
+// light-theme user never sees a flash of the dark theme.
 
 type Theme = "light" | "dark";
-const STORAGE_KEY = "theme";
-
-export const THEME_SCRIPT = `try{var t=localStorage.getItem("${STORAGE_KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
 const listeners = new Set<() => void>();
 

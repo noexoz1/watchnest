@@ -97,7 +97,7 @@ function DetailsView({ item }: { item: MediaDetails }) {
 
           <div className="flex flex-col gap-4">
             <div>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{item.title}</h1>
+              <h1 className="font-display text-5xl leading-none tracking-wide sm:text-6xl">{item.title}</h1>
               <p className="mt-2 text-sm text-subtle">{facts.join(" · ")}</p>
             </div>
 

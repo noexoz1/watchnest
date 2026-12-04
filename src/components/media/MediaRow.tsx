@@ -1,8 +1,10 @@
 import type { MediaSummary } from "@/lib/tmdb/types";
 import { GRID_SIZES, MediaCard, ROW_SIZES } from "./MediaCard";
+import { RowScroller } from "./RowScroller";
 
-// Horizontally scrolling row on phones, wrapping grid on larger screens.
-// `priority`: this row is the first thing on screen, so its first posters load eagerly.
+// Sideways-scrolling row of cards on every screen size, with arrow buttons on
+// larger screens. `priority`: the first posters load eagerly (use only for a row
+// at the very top of a page).
 export function MediaRow({
   title,
   items,
@@ -13,17 +15,17 @@ export function MediaRow({
   priority?: boolean;
 }) {
   return (
-    <section aria-labelledby={`${slugId(title)}-heading`} className="flex flex-col gap-4">
-      <h2 id={`${slugId(title)}-heading`} className="text-xl font-semibold">
+    <section aria-labelledby={`${slugId(title)}-heading`} className="flex flex-col gap-1">
+      <h2 id={`${slugId(title)}-heading`} className="font-display text-3xl tracking-wide sm:text-4xl">
         {title}
       </h2>
-      <ul className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6">
-        {items.slice(0, 12).map((item, i) => (
-          <li key={`${item.mediaType}-${item.id}`} className="w-36 shrink-0 snap-start sm:w-auto">
+      <RowScroller label={title}>
+        {items.slice(0, 18).map((item, i) => (
+          <li key={`${item.mediaType}-${item.id}`} className="w-36 shrink-0 snap-start sm:w-40 lg:w-44">
             <MediaCard item={item} sizes={ROW_SIZES} priority={priority && i < 3} />
           </li>
         ))}
-      </ul>
+      </RowScroller>
     </section>
   );
 }

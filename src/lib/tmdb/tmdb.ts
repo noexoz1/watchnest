@@ -35,6 +35,7 @@ type RawListItem = {
   release_date?: string;
   first_air_date?: string;
   poster_path: string | null;
+  backdrop_path?: string | null;
   overview?: string;
   vote_average?: number;
 };
@@ -47,7 +48,6 @@ type RawPage = {
 };
 
 type RawDetails = RawListItem & {
-  backdrop_path: string | null;
   tagline?: string;
   genres: { name: string }[];
   runtime?: number | null;
@@ -69,6 +69,7 @@ function toSummary(item: RawListItem, mediaType: MediaType): MediaSummary {
     title: item.title ?? item.name ?? "Untitled",
     year: date ? date.slice(0, 4) : null,
     posterPath: item.poster_path,
+    backdropPath: item.backdrop_path ?? null,
     overview: item.overview ?? "",
     voteAverage: Math.round((item.vote_average ?? 0) * 10) / 10,
   };
@@ -134,7 +135,7 @@ export async function findDetails(mediaType: MediaType, id: number): Promise<Med
 
   return {
     ...toSummary(raw, mediaType),
-    backdropPath: raw.backdrop_path,
+    backdropPath: raw.backdrop_path ?? null,
     tagline: raw.tagline || null,
     genres: raw.genres.map((g) => g.name),
     runtime: raw.runtime ?? raw.episode_run_time?.[0] ?? null,
