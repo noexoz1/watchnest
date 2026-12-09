@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { hashPassword, needsRehash, verifyPassword } from "@/lib/auth/password";
 import { createSession, deleteSession } from "@/lib/auth/session";
 import { clearHits, clientIp, LIMITS, recordHit, retryAfterMinutes } from "@/lib/security/rate-limit";
 import { loginSchema, registerSchema, type AuthFormState } from "@/lib/validation/auth";
@@ -88,6 +88,11 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
     return { message: "Invalid email or password.", values };
   }
 
+  // Hashes made before the cost was raised are upgraded now, while the
+  // plain password is available; nobody has to reset their password.
+  if (needsRehash(user.passwordHash)) {
+    await db.user.update({ where: { id: user.id }, data: { passwordHash: await hashPassword(password) } });
+  }
   await clearHits(emailKey);
   await createSession(user.id);
   redirect("/profile");

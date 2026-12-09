@@ -3,14 +3,18 @@ import "server-only";
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from "node:crypto";
 
 // scrypt is a memory-hard key derivation function built into Node.js,
-// recommended by OWASP for password storage. Parameters are stored with the
-// hash so they can be raised later without breaking existing accounts.
+// recommended by OWASP for password storage. N = 2^17, r = 8, p = 1 is the
+// OWASP Password Storage Cheat Sheet minimum (about 128 MiB of memory per
+// hash). Parameters are stored with each hash, so older hashes still verify
+// and are upgraded at the next successful login (see needsRehash).
 const KEY_LENGTH = 64;
-const PARAMS = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+const PARAMS = { N: 2 ** 17, r: 8, p: 1 };
+// Node refuses to use more memory than this; 128 * N * r is just over 128 MiB.
+const MAX_MEMORY = 256 * 1024 * 1024;
 
 function deriveKey(password: string, salt: Buffer, options: ScryptOptions) {
   return new Promise<Buffer>((resolve, reject) => {
-    scrypt(password, salt, KEY_LENGTH, options, (err, key) =>
+    scrypt(password, salt, KEY_LENGTH, { ...options, maxmem: MAX_MEMORY }, (err, key) =>
       err ? reject(err) : resolve(key),
     );
   });
@@ -33,8 +37,13 @@ export async function verifyPassword(password: string, stored: string) {
     N: Number(N),
     r: Number(r),
     p: Number(p),
-    maxmem: PARAMS.maxmem,
   });
   // Constant-time comparison so response timing doesn't leak how many bytes matched.
   return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+// True when a hash was made with weaker settings than the current ones.
+export function needsRehash(stored: string) {
+  const [algorithm, N, r, p] = stored.split("$");
+  return algorithm !== "scrypt" || Number(N) < PARAMS.N || Number(r) < PARAMS.r || Number(p) < PARAMS.p;
 }
