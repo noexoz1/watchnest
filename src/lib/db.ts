@@ -14,10 +14,19 @@ import { PrismaClient } from "@/generated/prisma/client";
 // change would open a new database connection.
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
+// Reads an environment variable, ignoring surrounding whitespace and quotes.
+// In a .env file `KEY="value"` loses its quotes when loaded, but a hosting
+// dashboard (e.g. Vercel's) stores exactly what was pasted, so a value copied
+// with its quotes would otherwise break the database URL.
+function envValue(name: string) {
+  const value = process.env[name]?.trim().replace(/^(["'])(.*)\1$/, "$2");
+  return value || undefined;
+}
+
 function createClient() {
-  const url = process.env.DATABASE_URL;
+  const url = envValue("DATABASE_URL");
   if (!url) throw new Error("DATABASE_URL is not set");
-  const authToken = process.env.DATABASE_AUTH_TOKEN || undefined;
+  const authToken = envValue("DATABASE_AUTH_TOKEN");
   return new PrismaClient({ adapter: new PrismaLibSql({ url, authToken }) });
 }
 
