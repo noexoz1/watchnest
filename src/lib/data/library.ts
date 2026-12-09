@@ -46,8 +46,8 @@ export async function getLibraryStatuses(userId: string): Promise<Record<string,
 
 /** Public reviews for one title, newest first, plus the WatchNest average. */
 export async function getTitleReviews(mediaType: MediaType, tmdbId: number) {
-  // SQLite queries are synchronous; read them at request time so new
-  // reviews show up immediately.
+  // Read at request time (not prerendered or cached), so new reviews show up
+  // immediately.
   await connection();
   const where = { tmdbId, mediaType: toDbMediaType(mediaType) };
   const [reviews, stats] = await Promise.all([

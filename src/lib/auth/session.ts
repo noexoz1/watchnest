@@ -50,8 +50,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = (await cookies()).get(COOKIE_NAME)?.value;
   if (!token) return null;
 
-  // The expiry check depends on the current time and SQLite queries are
-  // synchronous, so tell Next.js this must run at request time.
+  // The expiry check depends on the current time and the session must be read
+  // fresh from the database, so tell Next.js this must run at request time.
   await connection();
 
   const session = await db.session.findUnique({
