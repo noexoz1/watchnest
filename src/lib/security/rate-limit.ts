@@ -16,6 +16,10 @@ export const LIMITS = {
   loginPerIp: { max: 20, windowMs: 15 * 60 * 1000 },
   // New accounts from one IP (slows down spam sign-ups).
   registerPerIp: { max: 5, windowMs: 60 * 60 * 1000 },
+  // Sign-ups from one IP that hit an email or username already in use. The
+  // form has to say "already exists" to be usable, so this caps how many
+  // addresses someone can test that way (account enumeration).
+  registerTakenPerIp: { max: 10, windowMs: 60 * 60 * 1000 },
 } satisfies Record<string, Limit>;
 
 // Keys are hashed so personal data (IPs, emails) is not stored in plain text.

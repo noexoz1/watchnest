@@ -23,10 +23,18 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
   }
   const { username, email, password } = parsed.data;
 
-  const registerKey = `register:ip:${await clientIp()}`;
+  const ip = await clientIp();
+  const registerKey = `register:ip:${ip}`;
+  const takenKey = `register:taken:${ip}`;
   const wait = await retryAfterMinutes(registerKey, LIMITS.registerPerIp);
   if (wait > 0) {
     return { message: `Too many new accounts from your network. Try again in ${wait} minutes.`, values };
+  }
+  // Checked before looking the account up, so once the limit is reached the
+  // form stops revealing which emails are registered.
+  const takenWait = await retryAfterMinutes(takenKey, LIMITS.registerTakenPerIp);
+  if (takenWait > 0) {
+    return { message: `Too many sign-up attempts from your network. Try again in ${takenWait} minutes.`, values };
   }
 
   const existing = await db.user.findFirst({
@@ -34,6 +42,7 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
     select: { email: true, username: true },
   });
   if (existing) {
+    await recordHit(takenKey);
     return {
       fieldErrors:
         existing.email === email
