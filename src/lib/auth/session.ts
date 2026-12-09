@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { db } from "@/lib/db";
@@ -10,7 +10,13 @@ import { db } from "@/lib/db";
 const COOKIE_NAME = "watchnest_session";
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
-export type CurrentUser = { id: string; username: string; displayName: string | null; avatarColor: string };
+export type CurrentUser = {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarColor: string;
+  role: "USER" | "ADMIN";
+};
 
 // The cookie holds a random token; the database only stores its hash.
 function hashToken(token: string) {
@@ -56,7 +62,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const session = await db.session.findUnique({
     where: { id: hashToken(token) },
-    include: { user: { select: { id: true, username: true, displayName: true, avatarColor: true } } },
+    include: { user: { select: { id: true, username: true, displayName: true, avatarColor: true, role: true } } },
   });
   if (!session) return null;
 
@@ -72,5 +78,18 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  return user;
+}
+
+/** True if the user may use the admin pages and actions. */
+export function isAdmin(user: CurrentUser | null): user is CurrentUser {
+  return user?.role === "ADMIN";
+}
+
+// For admin pages. Anyone else gets the normal 404 page, so the admin area
+// doesn't reveal that it exists (a 403 "forbidden" would).
+export async function requireAdmin(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!isAdmin(user)) notFound();
   return user;
 }

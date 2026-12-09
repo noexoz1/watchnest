@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { LibrarySync } from "@/components/library/LibrarySync";
 import { Avatar } from "@/components/profile/Avatar";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, isAdmin } from "@/lib/auth/session";
 import { getLibraryStatuses } from "@/lib/data/library";
 import { shownName } from "@/lib/profile";
 import { getPlatforms } from "@/lib/tmdb/platforms";
@@ -93,6 +93,12 @@ async function UserMenu() {
   return (
     <div className="flex items-center gap-2 text-sm">
       <LibrarySync signedIn items={items} />
+      {/* Only admins see this link; the page and its actions check the role again on the server. */}
+      {isAdmin(user) && (
+        <Link href="/admin" className="rounded-md px-3 py-2 hover:bg-surface-2">
+          Admin
+        </Link>
+      )}
       <Link href="/profile" className="flex items-center gap-2 rounded-md p-1.5 hover:bg-surface-2 sm:pr-3">
         <Avatar name={shownName(user)} color={user.avatarColor} size="sm" />
         {/* Phones show only the avatar; the name stays for screen readers. */}

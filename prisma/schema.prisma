@@ -21,6 +21,14 @@ enum WatchStatus {
   WATCHED
 }
 
+// ADMIN can open /admin (site statistics, every user and review) and delete
+// any review. Nobody can make themselves admin from the site: the role is
+// set from the command line with scripts/make-admin.mjs.
+enum Role {
+  USER
+  ADMIN
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -31,6 +39,7 @@ model User {
   displayName  String?
   /// Key from a fixed palette (src/lib/profile.ts), never a raw CSS colour.
   avatarColor  String   @default("amber")
+  role         Role     @default(USER)
 
   sessions  Session[]
   watchlist WatchlistItem[]
