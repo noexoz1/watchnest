@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- WatchNest mark: W (white) and N (amber) share one stroke, like the
+       white "Watch" + amber "Nest" in the site name. -->
+  <circle cx="32" cy="32" r="32" fill="#18181b"/>
+  <g fill="none" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">
+    <polyline points="12,22 18.5,42 25,29 31.5,42 38,22" stroke="#fafafa"/>
+    <polyline points="38,22 49,42 49,22" stroke="#fbbf24"/>
+  </g>
+</svg>
