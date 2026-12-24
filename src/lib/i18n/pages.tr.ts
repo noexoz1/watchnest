@@ -103,7 +103,7 @@ export const pagesTr: typeof pagesEn = {
     genres: "Türler",
     overview: "Özet",
     noOverview: "Özet bulunmuyor.",
-    creator: { movie: "Yönetmen", tv: "Yaratıcı" },
+    by: { movie: "Yönetmen:", tv: "Yaratıcı:" },
     released: { movie: "Vizyon tarihi", tv: "İlk yayın" },
     status: "Durum",
     statuses: {

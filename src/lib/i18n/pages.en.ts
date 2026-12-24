@@ -106,7 +106,7 @@ export const pagesEn = {
     genres: "Genres",
     overview: "Overview",
     noOverview: "No overview available.",
-    creator: { movie: "Director", tv: "Created by" } as Record<MediaType, string>,
+    by: { movie: "Directed by", tv: "Created by" } as Record<MediaType, string>,
     released: { movie: "Release date", tv: "First aired" } as Record<MediaType, string>,
     status: "Status",
     statuses: {} as Record<string, string>, // TMDB's own words are already English

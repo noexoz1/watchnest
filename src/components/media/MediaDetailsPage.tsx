@@ -131,9 +131,18 @@ function DetailsView({ item, locale, t }: { item: MediaDetails; locale: Locale; 
 
           <div className={`flex min-w-0 flex-col gap-4 ${item.backdropPath ? "sm:pt-44" : ""}`}>
             <div>
-              <h1 lang={item.titleLang} className="font-display text-5xl leading-none tracking-wide sm:text-6xl">
-                {item.title}
-              </h1>
+              {/* On one baseline; the names move below a title that needs the whole line. */}
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                <h1 lang={item.titleLang} className="font-display text-5xl leading-none tracking-wide sm:text-6xl">
+                  {item.title}
+                </h1>
+                {item.creators.length > 0 && (
+                  <p className="text-base text-muted sm:text-lg">
+                    {t.details.by[item.mediaType]}{" "}
+                    <span className="font-medium text-foreground">{item.creators.join(", ")}</span>
+                  </p>
+                )}
+              </div>
               <p className="mt-2 text-sm text-subtle">{facts.join(" · ")}</p>
             </div>
 
@@ -171,12 +180,6 @@ function DetailsView({ item, locale, t }: { item: MediaDetails; locale: Locale; 
             </section>
 
             <dl className="grid max-w-xl grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
-              {item.creators.length > 0 && (
-                <>
-                  <dt className="text-muted">{t.details.creator[item.mediaType]}</dt>
-                  <dd>{item.creators.join(", ")}</dd>
-                </>
-              )}
               {item.releaseDate && (
                 <>
                   <dt className="text-muted">{t.details.released[item.mediaType]}</dt>
