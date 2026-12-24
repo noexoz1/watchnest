@@ -31,5 +31,12 @@ export default async function ProfileSettingsPage() {
 
 async function Settings() {
   const user = await requireUser("/profile/settings");
-  return <ProfileForm username={user.username} displayName={user.displayName} color={avatarColor(user.avatarColor)} />;
+  return (
+    <ProfileForm
+      username={user.username}
+      displayName={user.displayName}
+      color={avatarColor(user.avatarColor)}
+      photo={user.photo}
+    />
+  );
 }

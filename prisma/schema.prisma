@@ -45,6 +45,21 @@ model User {
   watchlist WatchlistItem[]
   reviews   Review[]
   lists     List[]
+  photo     ProfilePhoto?
+}
+
+// A user's profile picture: a small WebP made by our own server from the
+// upload (src/lib/profile-photo.ts), so it's only a few KB and fits in the
+// database. In its own table so that loading a user never loads the image.
+model ProfilePhoto {
+  /// Random, and new for every upload: it's the public address of the image,
+  /// so a replaced picture is never shown from a browser's cache.
+  id        String   @id
+  userId    String   @unique
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 // Server-side session. The id is a SHA-256 hash of the token stored in the

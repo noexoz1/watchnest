@@ -59,7 +59,7 @@ async function SharedList({ params }: Pick<Props, "params">) {
       <header>
         <h1 className="break-words font-display text-5xl leading-none tracking-wide sm:text-6xl">{list.name}</h1>
         <p className="mt-3 flex items-center gap-2 text-sm text-muted">
-          <Avatar name={owner} color={list.user.avatarColor} size="sm" />
+          <Avatar name={owner} color={list.user.avatarColor} photo={list.user.photo} size="sm" />
           <span className="min-w-0 break-words">
             {t.shared.by(owner)} · {t.titles(String(titles.length), titles.length === 1)}
           </span>

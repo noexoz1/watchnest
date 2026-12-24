@@ -108,7 +108,7 @@ async function UserMenu() {
         {t.myLists}
       </Link>
       <Link href="/profile" className="flex items-center gap-2 rounded-md p-1.5 hover:bg-surface-2 sm:pr-3">
-        <Avatar name={shownName(user)} color={user.avatarColor} size="sm" />
+        <Avatar name={shownName(user)} color={user.avatarColor} photo={user.photo} size="sm" />
         {/* Phones show only the avatar; the name stays for screen readers. */}
         <span className="sr-only sm:not-sr-only sm:max-w-[9rem] sm:truncate">{shownName(user)}</span>
       </Link>

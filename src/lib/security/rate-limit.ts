@@ -20,6 +20,8 @@ export const LIMITS = {
   // form has to say "already exists" to be usable, so this caps how many
   // addresses someone can test that way (account enumeration).
   registerTakenPerIp: { max: 10, windowMs: 60 * 60 * 1000 },
+  // New profile photos from one account (each one costs image processing).
+  photoPerUser: { max: 20, windowMs: 60 * 60 * 1000 },
 } satisfies Record<string, Limit>;
 
 // Keys are hashed so personal data (IPs, emails) is not stored in plain text.

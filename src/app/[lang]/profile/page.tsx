@@ -57,7 +57,7 @@ async function ProfileContent() {
     <div className="flex flex-col gap-12">
       <header>
         <div className="flex flex-wrap items-center gap-5">
-          <Avatar name={shownName(user)} color={user.avatarColor} size="lg" />
+          <Avatar name={shownName(user)} color={user.avatarColor} photo={user.photo} size="lg" />
           <div className="min-w-0 flex-1">
             <h1 className="break-words font-display text-5xl leading-none tracking-wide">{t.profile.hi(shownName(user))}</h1>
             <p className="mt-1 text-sm text-muted">@{user.username}</p>

@@ -25,7 +25,7 @@ export async function TitleReviews({ mediaType, tmdbId }: { mediaType: MediaType
           <li key={review.id} className="rounded-lg border border-line bg-surface/60 p-4">
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="flex min-w-0 items-center gap-2">
-                <Avatar name={shownName(review.user)} color={review.user.avatarColor} size="sm" />
+                <Avatar name={shownName(review.user)} color={review.user.avatarColor} photo={review.user.photo} size="sm" />
                 <span className="truncate font-medium">{shownName(review.user)}</span>
                 {/* The unique username, so two people can't pass as each other with the same display name. */}
                 {review.user.displayName && (

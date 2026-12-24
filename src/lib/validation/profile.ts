@@ -20,3 +20,5 @@ export type ProfileFormState =
       fieldErrors?: Partial<Record<"displayName" | "avatarColor", string[]>>;
     }
   | undefined;
+
+export type PhotoState = { ok: boolean; message: string };

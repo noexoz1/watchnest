@@ -23,6 +23,17 @@ export function avatarColor(value: string | null | undefined): AvatarColor {
   return value && value in AVATAR_COLORS ? (value as AvatarColor) : "amber";
 }
 
+/** Longest side of the square the browser sends, and of the one we store. */
+export const PHOTO_UPLOAD_SIZE = 512;
+export const PHOTO_STORED_SIZE = 320;
+/** Server Actions accept 1 MB in total; this leaves room for the rest of the request. */
+export const PHOTO_MAX_BYTES = 900_000;
+
+/** Address of a profile photo, served by src/app/avatars/[file]/route.ts. */
+export function photoUrl(photo: { id: string } | null | undefined) {
+  return photo ? `/avatars/${photo.id}.webp` : null;
+}
+
 /** The name shown on the site: the display name if set, otherwise the username. */
 export function shownName(user: { username: string; displayName: string | null }) {
   return user.displayName || user.username;

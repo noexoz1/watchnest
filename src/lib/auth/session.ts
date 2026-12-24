@@ -18,6 +18,7 @@ export type CurrentUser = {
   username: string;
   displayName: string | null;
   avatarColor: string;
+  photo: { id: string } | null;
   role: "USER" | "ADMIN";
 };
 
@@ -65,7 +66,18 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const session = await db.session.findUnique({
     where: { id: hashToken(token) },
-    include: { user: { select: { id: true, username: true, displayName: true, avatarColor: true, role: true } } },
+    include: {
+      user: {
+        select: {
+          id: true,
+          username: true,
+          displayName: true,
+          avatarColor: true,
+          photo: { select: { id: true } },
+          role: true,
+        },
+      },
+    },
   });
   if (!session) return null;
 
