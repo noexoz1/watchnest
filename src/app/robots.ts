@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       // Private or user-specific pages have nothing for search engines.
-      disallow: ["/profile", "/login", "/register"],
+      disallow: ["/profile", "/lists", "/login", "/register"],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
   };

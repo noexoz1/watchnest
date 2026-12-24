@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { deleteReview, saveReview } from "@/app/actions/library";
+import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import type { MediaType } from "@/lib/tmdb/types";
 
 const RATINGS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -97,13 +98,13 @@ export function ReviewForm({
       </form>
 
       {existing && (
-        <form action={deleteReview}>
-          <input type="hidden" name="mediaType" value={mediaType} />
-          <input type="hidden" name="tmdbId" value={tmdbId} />
-          <button type="submit" className="text-sm text-muted underline-offset-4 hover:text-danger hover:underline">
-            Delete my review
-          </button>
-        </form>
+        <ConfirmButton
+          action={deleteReview}
+          fields={{ mediaType, tmdbId }}
+          label="Delete my review"
+          question="Delete your rating and review?"
+          className="self-start text-sm text-muted underline-offset-4 hover:text-danger hover:underline"
+        />
       )}
     </div>
   );

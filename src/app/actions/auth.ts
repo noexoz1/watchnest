@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { safeNextPath } from "@/lib/auth/next-path";
 import { hashPassword, needsRehash, verifyPassword } from "@/lib/auth/password";
 import { createSession, deleteSession } from "@/lib/auth/session";
 import { clearHits, clientIp, LIMITS, recordHit, retryAfterMinutes } from "@/lib/security/rate-limit";
@@ -57,7 +58,7 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
   });
   await recordHit(registerKey);
   await createSession(user.id);
-  redirect("/profile");
+  redirect(safeNextPath(formData.get("next")) ?? "/profile");
 }
 
 export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -95,7 +96,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   }
   await clearHits(emailKey);
   await createSession(user.id);
-  redirect("/profile");
+  redirect(safeNextPath(formData.get("next")) ?? "/profile");
 }
 
 export async function logout() {

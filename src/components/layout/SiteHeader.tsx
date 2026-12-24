@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
+import { AuthLink } from "@/components/auth/AuthLink";
 import { LibrarySync } from "@/components/library/LibrarySync";
 import { Avatar } from "@/components/profile/Avatar";
 import { getCurrentUser, isAdmin } from "@/lib/auth/session";
@@ -74,15 +75,15 @@ async function UserMenu() {
     return (
       <div className="flex items-center gap-2 text-sm">
         <LibrarySync signedIn={false} items={NO_ITEMS} />
-        <Link href="/login" className="rounded-md px-3 py-2 hover:bg-surface-2">
+        <AuthLink href="/login" className="rounded-md px-3 py-2 hover:bg-surface-2">
           Log in
-        </Link>
-        <Link
+        </AuthLink>
+        <AuthLink
           href="/register"
           className="rounded-md bg-accent px-3 py-2 font-medium text-on-accent hover:bg-accent-hover"
         >
           Sign up
-        </Link>
+        </AuthLink>
       </div>
     );
   }
@@ -99,6 +100,10 @@ async function UserMenu() {
           Admin
         </Link>
       )}
+      {/* No room on phones; there the profile page links to it. */}
+      <Link href="/lists" className="hidden rounded-md px-3 py-2 hover:bg-surface-2 sm:block">
+        My lists
+      </Link>
       <Link href="/profile" className="flex items-center gap-2 rounded-md p-1.5 hover:bg-surface-2 sm:pr-3">
         <Avatar name={shownName(user)} color={user.avatarColor} size="sm" />
         {/* Phones show only the avatar; the name stays for screen readers. */}

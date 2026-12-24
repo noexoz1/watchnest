@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { FeaturedHero } from "@/components/home/FeaturedHero";
 import { IntroSplash } from "@/components/home/IntroSplash";
+import { PosterWall } from "@/components/home/PosterWall";
 import { MediaGridSkeleton, MediaRow } from "@/components/media/MediaRow";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -12,7 +13,11 @@ import { PageTransition } from "@/components/motion/PageTransition";
 export default function Home() {
   return (
     <PageTransition>
-      <IntroSplash />
+      <IntroSplash>
+        <Suspense fallback={null}>
+          <PosterWall />
+        </Suspense>
+      </IntroSplash>
       {/* Tells search engines the site has a search page (enables a search box in results). */}
       <JsonLd
         data={{

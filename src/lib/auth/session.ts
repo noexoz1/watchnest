@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
+import { authHref } from "@/lib/auth/next-path";
 import { db } from "@/lib/db";
 
 const COOKIE_NAME = "watchnest_session";
@@ -74,10 +75,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return session.user;
 });
 
-// For pages and actions that need a signed-in user.
-export async function requireUser(): Promise<CurrentUser> {
+// For pages and actions that need a signed-in user. `returnTo` is the page
+// to come back to after logging in (the profile if left out).
+export async function requireUser(returnTo: string | null = null): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(authHref("/login", returnTo));
   return user;
 }
 

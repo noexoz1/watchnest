@@ -134,57 +134,222 @@ body {
   }
 }
 
-/* Home page intro: hidden unless BOOT_SCRIPT set data-intro on <html>. */
-.intro-splash {
+/* Home page welcome screen and intro; hidden unless BOOT_SCRIPT set data-intro
+   on <html> (see boot-script.ts for the states). */
+.intro-splash,
+.intro-scene {
   display: none;
 }
 [data-intro] .intro-splash {
-  display: flex;
-  /* Fades itself out after ~1.5 s even if JavaScript never runs. */
-  animation: intro-out 0.45s ease-in 1.5s forwards;
+  display: block;
 }
-[data-intro="skip"] .intro-splash {
-  animation: intro-out 0.2s ease-in forwards;
-}
-.intro-letter {
-  display: inline-block;
-  animation: intro-letter 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  animation-delay: calc(var(--i) * 45ms);
-}
-.intro-bar {
-  transform-origin: left;
-  animation: intro-bar 0.55s cubic-bezier(0.6, 0, 0.2, 1) 0.45s both;
-}
-.intro-tagline {
-  animation: fade-up 0.5s ease-out 0.7s both;
+/* Nothing to scroll behind the welcome screen; the gutter keeps the page from
+   shifting when the scrollbar comes back. */
+html[data-intro="welcome"] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }
 
-@keyframes intro-letter {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-    filter: blur(8px);
+/* Welcome: rows of posters drifting in opposite directions. The tile size
+   follows both screen sides, so five rows fill phones and wide screens alike. */
+.poster-wall {
+  --tile: max(12vw, 17vh);
+  /* Wider than the screen, so the tilted corners are covered too. Half a row is
+     about 11 tiles (at least 132vw), so the loop never runs out of posters. */
+  width: max(130vw, 100vw + 20vh);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--tile) * 0.1);
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+.poster-row {
+  display: flex;
+  width: max-content;
+  animation: poster-drift calc(110s + var(--row) * 12s) linear infinite;
+}
+.poster-row:nth-child(even) {
+  animation-direction: reverse;
+}
+.poster-tile {
+  width: var(--tile);
+  height: calc(var(--tile) * 1.5);
+  /* A margin, not a flex gap: half of the row is then exactly one loop. */
+  margin-right: calc(var(--tile) * 0.1);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  object-fit: cover;
+}
+/* Darkness with a hole at the pointer, and a dark centre behind the text. */
+.intro-torch {
+  background:
+    radial-gradient(ellipse max(46vw, 300px) 46vh at 50% 50%, rgb(9 9 11 / 0.93) 35%, transparent),
+    radial-gradient(circle max(24vw, 220px) at var(--mx, 78%) var(--my, 16%), rgb(251 191 36 / 0.1), rgb(9 9 11 / 0.72));
+}
+/* Without a mouse the light wanders around the wall by itself. Registering the
+   two properties is what lets the browser animate them smoothly. */
+@property --mx {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 78%;
+}
+@property --my {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 16%;
+}
+@media (hover: none) {
+  .intro-torch {
+    animation: torch-wander 22s ease-in-out infinite;
   }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
+  /* Stops where it is once Enter is pressed, leaving the phone free for the intro. */
+  html:not([data-intro="welcome"]) .intro-torch {
+    animation-play-state: paused;
   }
 }
-@keyframes intro-bar {
+@keyframes torch-wander {
+  0%,
+  100% {
+    --mx: 78%;
+    --my: 16%;
+  }
+  25% {
+    --mx: 20%;
+    --my: 22%;
+  }
+  50% {
+    --mx: 24%;
+    --my: 84%;
+  }
+  75% {
+    --mx: 80%;
+    --my: 78%;
+  }
+}
+.intro-enter {
+  box-shadow: 0 0 50px rgb(251 191 36 / 0.35);
+}
+/* Entering: the wall sinks back into the dark. */
+[data-intro="play"] .intro-welcome,
+[data-intro="silent"] .intro-welcome,
+[data-intro="skip"] .intro-welcome {
+  z-index: 1;
+  pointer-events: none;
+  animation: intro-wall-out 0.5s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+/* Intro (same timeline as intro-scene.ts and intro-sound.ts): the light passes
+   behind the logo (0.5-1.95 s), the logo rests, the lights go down (2.95-3.45 s),
+   and a line of light opens like a curtain onto the page (3.15-4.4 s).
+   It ends on its own even if the rest of the JavaScript never runs. */
+[data-intro="play"] .intro-scene,
+[data-intro="silent"] .intro-scene,
+[data-intro="skip"] .intro-scene {
+  display: block;
+}
+[data-intro="play"] .intro-splash,
+[data-intro="silent"] .intro-splash {
+  background: transparent; /* the page shows once the curtain opens */
+  animation: intro-out 0.1s linear 4.4s forwards;
+}
+[data-intro="skip"] .intro-splash {
+  animation: intro-skip 0.25s ease-out forwards;
+}
+.intro-stage {
+  animation: intro-fade 0.05s linear 3.45s forwards;
+}
+.intro-curtain {
+  animation: intro-curtain-up 0.95s cubic-bezier(0.76, 0, 0.24, 1) 3.45s both;
+}
+.intro-curtain-bottom {
+  animation-name: intro-curtain-down;
+}
+.intro-seam {
+  z-index: 1;
+  background: linear-gradient(to right, transparent, rgb(255 214 140), transparent);
+  box-shadow: 0 0 18px 1px rgb(251 191 36 / 0.5);
+  animation:
+    intro-seam 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) 3.15s both,
+    intro-fade 0.3s ease-out 3.6s forwards;
+}
+/* 9 letters: about 3.6 times as wide as high, so this always fits a phone. */
+.intro-logo {
+  font-size: clamp(4.25rem, 14vw, 14rem);
+  animation:
+    intro-logo-in 1.2s ease-out 0.5s both,
+    intro-fade 0.5s ease-in 2.95s forwards;
+}
+[data-scene="ready"] .intro-logo {
+  visibility: hidden;
+}
+.intro-canvas {
+  display: none;
+}
+[data-scene="ready"] .intro-canvas {
+  display: block;
+}
+.intro-hint {
+  animation:
+    fade-up 0.5s ease-out 0.8s both,
+    intro-fade 0.3s ease-in 2.85s forwards;
+}
+
+@keyframes intro-wall-out {
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes intro-logo-in {
   from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes intro-seam {
+  from {
+    opacity: 0;
     transform: scaleX(0);
   }
+}
+@keyframes intro-curtain-up {
   to {
-    transform: scaleX(1);
+    transform: translateY(-100%);
   }
 }
-@keyframes intro-out {
+@keyframes intro-curtain-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes intro-fade {
   to {
     opacity: 0;
-    transform: scale(1.04);
+  }
+}
+/* 99%, not only `to`: rounding can stop an animation a hair before its end,
+   and `visibility` would then never switch. */
+@keyframes intro-out {
+  99%,
+  to {
+    opacity: 0;
     visibility: hidden;
     pointer-events: none;
+  }
+}
+@keyframes intro-skip {
+  99%,
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+@keyframes poster-drift {
+  to {
+    transform: translateX(-50%);
   }
 }
 

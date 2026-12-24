@@ -3,7 +3,7 @@ import "server-only";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { MediaType as DbMediaType, WatchStatus } from "@/generated/prisma/client";
-import type { MediaType } from "@/lib/tmdb/types";
+import type { MediaSummary, MediaType } from "@/lib/tmdb/types";
 
 // Data access for a user's watchlist and reviews. Every function that returns
 // private data takes the userId of the *signed-in* user from the session,
@@ -17,6 +17,25 @@ export function toDbMediaType(mediaType: MediaType): DbMediaType {
 
 export function fromDbMediaType(mediaType: DbMediaType): MediaType {
   return mediaType === DbMediaType.MOVIE ? "movie" : "tv";
+}
+
+/** A saved title in the shape poster cards expect. */
+export function savedToSummary(item: {
+  tmdbId: number;
+  mediaType: DbMediaType;
+  title: string;
+  posterPath: string | null;
+}): MediaSummary {
+  return {
+    id: item.tmdbId,
+    mediaType: fromDbMediaType(item.mediaType),
+    title: item.title,
+    posterPath: item.posterPath,
+    backdropPath: null,
+    year: null,
+    overview: "",
+    voteAverage: 0,
+  };
 }
 
 /** The signed-in user's list status and review for one title. */

@@ -4,8 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MediaGrid, MediaGridSkeleton } from "@/components/media/MediaRow";
 import { requireUser } from "@/lib/auth/session";
-import { fromDbMediaType, getProfileData } from "@/lib/data/library";
-import type { MediaSummary } from "@/lib/tmdb/types";
+import { fromDbMediaType, getProfileData, savedToSummary } from "@/lib/data/library";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { Avatar } from "@/components/profile/Avatar";
@@ -35,26 +34,6 @@ export default function ProfilePage() {
   );
 }
 
-type ListItem = {
-  tmdbId: number;
-  mediaType: "MOVIE" | "TV";
-  title: string;
-  posterPath: string | null;
-};
-
-function toSummary(item: ListItem): MediaSummary {
-  return {
-    id: item.tmdbId,
-    mediaType: fromDbMediaType(item.mediaType),
-    title: item.title,
-    posterPath: item.posterPath,
-    backdropPath: null,
-    year: null,
-    overview: "",
-    voteAverage: 0,
-  };
-}
-
 async function ProfileContent() {
   // Redirects to /login when there is no valid session.
   const user = await requireUser();
@@ -73,15 +52,24 @@ async function ProfileContent() {
         <div className="flex flex-wrap items-center gap-5">
           <Avatar name={shownName(user)} color={user.avatarColor} size="lg" />
           <div className="min-w-0 flex-1">
-            <h1 className="font-display text-5xl leading-none tracking-wide">Hi, {shownName(user)}</h1>
+            <h1 className="break-words font-display text-5xl leading-none tracking-wide">Hi, {shownName(user)}</h1>
             <p className="mt-1 text-sm text-muted">@{user.username}</p>
           </div>
-          <Link
-            href="/profile/settings"
-            className="rounded-md border border-line-strong px-4 py-2 text-sm hover:bg-surface-2 motion-safe:transition motion-safe:active:scale-95"
-          >
-            Edit profile
-          </Link>
+          {/* On phones the buttons get their own row, so long names have room. */}
+          <div className="flex w-full gap-3 sm:w-auto">
+            <Link
+              href="/lists"
+              className="rounded-md border border-line-strong px-4 py-2 text-sm hover:bg-surface-2 motion-safe:transition motion-safe:active:scale-95"
+            >
+              My lists
+            </Link>
+            <Link
+              href="/profile/settings"
+              className="rounded-md border border-line-strong px-4 py-2 text-sm hover:bg-surface-2 motion-safe:transition motion-safe:active:scale-95"
+            >
+              Edit profile
+            </Link>
+          </div>
         </div>
         <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {statCards.map((card) => (
@@ -95,7 +83,7 @@ async function ProfileContent() {
 
       <ProfileSection title="Want to watch" count={planned.length}>
         {planned.length ? (
-          <MediaGrid items={planned.map(toSummary)} />
+          <MediaGrid items={planned.map(savedToSummary)} />
         ) : (
           <EmptyState text="Nothing on your watchlist yet." />
         )}
@@ -103,7 +91,7 @@ async function ProfileContent() {
 
       <ProfileSection title="Watched" count={watched.length}>
         {watched.length ? (
-          <MediaGrid items={watched.map(toSummary)} />
+          <MediaGrid items={watched.map(savedToSummary)} />
         ) : (
           <EmptyState text="You haven't marked anything as watched yet." />
         )}

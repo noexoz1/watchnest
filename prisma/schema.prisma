@@ -44,6 +44,7 @@ model User {
   sessions  Session[]
   watchlist WatchlistItem[]
   reviews   Review[]
+  lists     List[]
 }
 
 // Server-side session. The id is a SHA-256 hash of the token stored in the
@@ -93,6 +94,39 @@ model Review {
 
   @@unique([userId, tmdbId, mediaType])
   @@index([tmdbId, mediaType])
+}
+
+// A user's own named list, e.g. "Rainy day films". Private unless shareId is
+// set: anyone with the link /shared/<shareId> can then see it. Turning sharing
+// off clears shareId, so an old link never works again.
+model List {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  description String?
+  shareId     String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items ListItem[]
+
+  @@index([userId])
+}
+
+model ListItem {
+  id         String    @id @default(cuid())
+  listId     String
+  tmdbId     Int
+  mediaType  MediaType
+  // Copied from TMDB when added, like WatchlistItem.
+  title      String
+  posterPath String?
+  addedAt    DateTime  @default(now())
+
+  list List @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, tmdbId, mediaType])
 }
 
 // One row per rate-limited event (failed login, sign-up). The key is a hash,

@@ -3,12 +3,14 @@
 import { useActionState } from "react";
 import { login } from "@/app/actions/auth";
 import { FormField } from "./FormField";
+import { NextField } from "./NextField";
 
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
+      <NextField />
       <FormField
         label="Email"
         name="email"

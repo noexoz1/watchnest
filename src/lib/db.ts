@@ -27,7 +27,12 @@ function createClient() {
   const url = envValue("DATABASE_URL");
   if (!url) throw new Error("DATABASE_URL is not set");
   const authToken = envValue("DATABASE_AUTH_TOKEN");
-  return new PrismaClient({ adapter: new PrismaLibSql({ url, authToken }) });
+  // Local file only (Turso ignores it): wait up to 5 s if another program, such
+  // as Prisma Studio, is using the file. Without it a write failed at once and
+  // could leave its transaction open, which blocked every later write until the
+  // server was restarted (found while testing lists).
+  const timeout = 5000;
+  return new PrismaClient({ adapter: new PrismaLibSql({ url, authToken, timeout }) });
 }
 
 export const db = globalForPrisma.prisma ?? createClient();
