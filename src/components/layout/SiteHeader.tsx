@@ -5,7 +5,7 @@ import { AuthLink } from "@/components/auth/AuthLink";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import { LibrarySync } from "@/components/library/LibrarySync";
 import { Avatar } from "@/components/profile/Avatar";
-import { getCurrentUser, isAdmin } from "@/lib/auth/session";
+import { getCurrentUser } from "@/lib/auth/session";
 import { getLibraryStatuses } from "@/lib/data/library";
 import { getText } from "@/lib/i18n/server";
 import { shownName } from "@/lib/profile";
@@ -97,12 +97,6 @@ async function UserMenu() {
   return (
     <div className="flex items-center gap-2 text-sm">
       <LibrarySync signedIn items={items} />
-      {/* Only admins see this link; the page and its actions check the role again on the server. */}
-      {isAdmin(user) && (
-        <Link href="/admin" className="rounded-md px-3 py-2 hover:bg-surface-2">
-          {t.nav.admin}
-        </Link>
-      )}
       {/* No room on phones; there the profile page links to it. */}
       <Link href="/lists" className="hidden rounded-md px-3 py-2 hover:bg-surface-2 sm:block">
         {t.myLists}
