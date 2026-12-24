@@ -1,29 +1,47 @@
 import Image from "next/image";
 import { Suspense } from "react";
+import { RegionPicker } from "@/components/region/RegionPicker";
 import { getText } from "@/lib/i18n/server";
-import type { MediaType, WatchProvider, WatchProviders } from "@/lib/tmdb/types";
+import { getVisitorRegion } from "@/lib/region";
+import { getWatchProviders } from "@/lib/tmdb/tmdb";
+import type { MediaType, WatchProvider } from "@/lib/tmdb/types";
 import { tmdbImage } from "@/lib/tmdb/urls";
 import { NotAvailable, ReleaseInfo } from "./ReleaseInfo";
 
-// Streaming, rental and purchase options in one country. TMDB gets this data
-// from JustWatch, and its terms require crediting JustWatch wherever it is shown.
-// Titles not out yet, or just out in cinemas, get a release box first (ReleaseInfo).
-export async function WhereToWatch({
-  providers,
-  mediaType,
-  releaseDate,
-}: {
-  providers: WatchProviders | null;
-  mediaType: MediaType;
-  releaseDate: string | null;
-}) {
-  const t = await getText();
+// Streaming, rental and purchase options in the visitor's country. TMDB gets
+// this data from JustWatch, and its terms require crediting JustWatch wherever
+// it is shown. Titles not out yet, or just out in cinemas, get a release box
+// first (ReleaseInfo).
+type Props = { mediaType: MediaType; tmdbId: number; releaseDate: string | null };
 
+export async function WhereToWatch(props: Props) {
+  const t = await getText();
   return (
     <section aria-labelledby="watch-heading" className="max-w-xl">
-      <h2 id="watch-heading" className="mb-3 font-semibold">
-        {providers ? t.where.titleTurkey : t.where.title}
-      </h2>
+      <div className="mb-3 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 id="watch-heading" className="font-semibold">
+          {t.where.title}
+        </h2>
+        <Suspense>
+          <RegionPicker />
+        </Suspense>
+      </div>
+      {/* The country is only known per visitor, so this part streams in. */}
+      <Suspense fallback={<div className="h-20 animate-pulse rounded-lg bg-surface-2" aria-hidden />}>
+        <Options {...props} />
+      </Suspense>
+    </section>
+  );
+}
+
+async function Options({ mediaType, tmdbId, releaseDate }: Props) {
+  const [{ region }, t] = await Promise.all([getVisitorRegion(), getText()]);
+  // If TMDB can't be reached, only this box is affected, not the whole page.
+  const providers = await getWatchProviders(mediaType, tmdbId, region).catch(() => undefined);
+  if (providers === undefined) return <p className="text-sm text-muted">{t.where.failed}</p>;
+
+  return (
+    <>
       <Suspense fallback={providers ? null : <NotAvailable />}>
         <ReleaseInfo mediaType={mediaType} releaseDate={releaseDate} hasProviders={providers !== null} />
       </Suspense>
@@ -58,7 +76,7 @@ export async function WhereToWatch({
           </p>
         </>
       )}
-    </section>
+    </>
   );
 }
 

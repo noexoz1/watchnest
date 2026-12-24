@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getPopular("tv", DEFAULT_LOCALE),
     getGenres("movie", DEFAULT_LOCALE),
     getGenres("tv", DEFAULT_LOCALE),
-    getPlatforms(),
+    getPlatforms("US"), // search engines mostly visit from there
   ]);
 
   const seen = new Set<string>();

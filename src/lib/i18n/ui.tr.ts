@@ -53,6 +53,10 @@ export const uiTr: typeof uiEn = {
     removed: (title) => `“${title}” izleme listenden çıkarıldı.`,
     failed: "İzleme listen güncellenemedi. Lütfen tekrar dene.",
   },
+  region: {
+    label: "Yayın platformları için ülke",
+    automatic: (country) => `${country} (bulunduğun yer)`,
+  },
   scroll: {
     back: (label) => `${label}: geri kaydır`,
     forward: (label) => `${label}: ileri kaydır`,

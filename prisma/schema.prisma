@@ -90,6 +90,7 @@ model WatchlistItem {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, tmdbId, mediaType])
+  @@index([tmdbId, mediaType]) // counting a title's users (getTitleStats)
 }
 
 // Titles the user liked (the heart). Independent of the watchlist and reviews:
@@ -107,6 +108,7 @@ model LikedTitle {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, tmdbId, mediaType])
+  @@index([tmdbId, mediaType]) // counting a title's users (getTitleStats)
 }
 
 // One review per user per title: a text, a rating, or both (never neither).
@@ -161,6 +163,7 @@ model ListItem {
   list List @relation(fields: [listId], references: [id], onDelete: Cascade)
 
   @@unique([listId, tmdbId, mediaType])
+  @@index([tmdbId, mediaType]) // counting a title's users (getTitleStats)
 }
 
 // One row per rate-limited event (failed login, sign-up). The key is a hash,

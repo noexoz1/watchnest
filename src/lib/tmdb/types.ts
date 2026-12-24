@@ -42,7 +42,6 @@ export type WatchProvider = {
 
 /** Where a title can be watched in one country. Data from JustWatch via TMDB. */
 export type WatchProviders = {
-  region: string;
   /** TMDB's watch page for the title, which links on to each service. */
   link: string;
   stream: WatchProvider[];
@@ -66,7 +65,6 @@ export type MediaDetails = MediaSummary & {
   releaseDate: string | null;
   trailer: Trailer | null;
   recommendations: MediaSummary[];
-  watchProviders: WatchProviders | null;
 };
 
 export type SearchResults = {

@@ -48,7 +48,7 @@ export function PlatformsMenu({ platforms }: { platforms: MenuPlatform[] }) {
       <div
         id={panelId}
         hidden={!open}
-        className="absolute left-0 top-full z-50 mt-2 w-64 origin-top-left rounded-xl border border-line bg-surface p-2 shadow-2xl shadow-black/40 motion-safe:animate-menu-in"
+        className="absolute left-0 top-full z-50 mt-2 max-h-[70vh] w-64 origin-top-left overflow-y-auto rounded-xl border border-line bg-surface p-2 shadow-2xl shadow-black/40 motion-safe:animate-menu-in"
       >
         <ul>
           {platforms.map((p, i) => (

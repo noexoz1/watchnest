@@ -20,9 +20,6 @@ import { slugify } from "./urls";
 // browser, and responses are cached so repeat visits don't hit the API again.
 const API_BASE = "https://api.themoviedb.org/3";
 
-/** Country for "Where to watch". The site's audience is in Turkey. */
-export const WATCH_REGION = "TR";
-
 class TmdbNotFoundError extends Error {}
 
 const TMDB_LANGUAGE: Record<Locale, string> = { en: "en-US", tr: "tr-TR" };
@@ -81,12 +78,13 @@ type RawDetails = RawListItem & {
   };
   videos?: { results: RawVideo[] };
   recommendations?: { results: RawListItem[] };
-  "watch/providers"?: { results: Record<string, RawRegionProviders | undefined> };
 };
 
 type RawVideo = { key: string; name: string; site: string; type: string; official: boolean };
 
 type RawProvider = { provider_id: number; provider_name: string; logo_path: string | null; display_priority: number };
+
+type RawService = RawProvider & { display_priorities?: Record<string, number> };
 
 type RawRegionProviders = {
   link: string;
@@ -166,7 +164,6 @@ function toProviders(list: RawProvider[] = []): WatchProvider[] {
 function toWatchProviders(raw: RawRegionProviders | undefined): WatchProviders | null {
   if (!raw) return null;
   const providers = {
-    region: WATCH_REGION,
     link: raw.link,
     stream: toProviders(raw.flatrate),
     rent: toProviders(raw.rent),
@@ -248,9 +245,9 @@ const SORTS: Record<DiscoverSort, (mediaType: MediaType, filter: DiscoverFilter)
   }),
 };
 
-/** What to list: titles of one genre, or titles included in one streaming
-    subscription (in `region`, Turkey by default). */
-export type DiscoverFilter = { genre?: number; platform?: number; region?: string };
+/** What to list: titles of one genre, or titles included in a streaming
+    subscription (any of its provider ids) in one country. */
+export type DiscoverFilter = { genre?: number; platform?: { ids: number[]; region: string } };
 
 /** One page (20 titles) of a genre or a platform, in the chosen order. */
 export async function discoverMedia(
@@ -269,8 +266,8 @@ export async function discoverMedia(
     // "flatrate" = included in the subscription, not rented or bought separately.
     ...(filter.platform
       ? {
-          with_watch_providers: String(filter.platform),
-          watch_region: filter.region ?? WATCH_REGION,
+          with_watch_providers: filter.platform.ids.join("|"), // "|" = any of them
+          watch_region: filter.platform.region,
           with_watch_monetization_types: "flatrate",
         }
       : {}),
@@ -285,12 +282,37 @@ export async function discoverMedia(
   };
 }
 
-/** Logos of all streaming services TMDB knows (every country), keyed by provider id. */
-export async function getProviderLogos(): Promise<Record<number, string | null>> {
+/** Every streaming service TMDB knows, by provider id: its logo and the countries it is listed in. */
+export async function getStreamingServices() {
   "use cache";
   cacheLife("weeks");
-  const data = await tmdbFetch<{ results: RawProvider[] }>("/watch/providers/movie");
-  return Object.fromEntries(data.results.map((p) => [p.provider_id, p.logo_path]));
+  const lists = await Promise.all(
+    (["movie", "tv"] as const).map((type) => tmdbFetch<{ results: RawService[] }>(`/watch/providers/${type}`)),
+  );
+  const services: Record<number, { logoPath: string | null; countries: string[] }> = {};
+  for (const raw of lists.flatMap((list) => list.results)) {
+    const service = (services[raw.provider_id] ??= { logoPath: raw.logo_path, countries: [] });
+    service.countries = [...new Set([...service.countries, ...Object.keys(raw.display_priorities ?? {})])];
+  }
+  return services;
+}
+
+/** Codes of the countries TMDB has streaming data for ("LV", "TR"...). */
+export async function getWatchRegions(): Promise<string[]> {
+  "use cache";
+  cacheLife("weeks");
+  const data = await tmdbFetch<{ results: { iso_3166_1: string }[] }>("/watch/providers/regions");
+  return data.results.map((r) => r.iso_3166_1);
+}
+
+/** Where one title can be watched in one country, or null if nowhere. */
+export async function getWatchProviders(mediaType: MediaType, id: number, region: string) {
+  "use cache";
+  cacheLife("days");
+  const data = await tmdbFetch<{ results: Record<string, RawRegionProviders | undefined> }>(
+    `/${mediaType}/${id}/watch/providers`,
+  );
+  return toWatchProviders(data.results[region]);
 }
 
 /** Details for one title, or null if TMDB doesn't know the id. */
@@ -303,7 +325,7 @@ export async function findDetails(mediaType: MediaType, id: number, locale: Loca
     // One request (per language) for everything the details page shows.
     ({ raw, english } = await localizedFetch<RawDetails>(
       `/${mediaType}/${id}`,
-      { append_to_response: "credits,videos,recommendations,watch/providers" },
+      { append_to_response: "credits,videos,recommendations" },
       locale,
     ));
   } catch (error) {
@@ -345,7 +367,6 @@ export async function findDetails(mediaType: MediaType, id: number, locale: Loca
       { raw: recommendations(raw), english: english && (english.recommendations?.results ?? []) },
       typeOf,
     ),
-    watchProviders: toWatchProviders(raw["watch/providers"]?.results[WATCH_REGION]),
   };
 }
 

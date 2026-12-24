@@ -86,6 +86,20 @@ export async function getLibraryMarks(userId: string) {
   return marks;
 }
 
+/** How many users watched and liked one title, and how many lists it is in. */
+export async function getTitleStats(mediaType: MediaType, tmdbId: number) {
+  await connection(); // read per request, like the reviews below
+  const where = { tmdbId, mediaType: toDbMediaType(mediaType) };
+  const [watched, planned, listed, likes] = await Promise.all([
+    db.watchlistItem.count({ where: { ...where, status: WatchStatus.WATCHED } }),
+    db.watchlistItem.count({ where: { ...where, status: WatchStatus.PLANNED } }),
+    db.listItem.count({ where }),
+    db.likedTitle.count({ where }),
+  ]);
+  // "Want to watch" is everyone's first list, so it counts next to their own named lists.
+  return { watched, lists: planned + listed, likes };
+}
+
 /** Public reviews for one title, newest first, plus the WatchNest average. */
 export async function getTitleReviews(mediaType: MediaType, tmdbId: number) {
   // Read at request time (not prerendered or cached), so new reviews show up
@@ -102,7 +116,15 @@ export async function getTitleReviews(mediaType: MediaType, tmdbId: number) {
         rating: true,
         text: true,
         updatedAt: true,
-        user: { select: { username: true, displayName: true, avatarColor: true, photo: { select: { id: true } } } },
+        user: {
+          select: {
+            username: true,
+            displayName: true,
+            avatarColor: true,
+            photo: { select: { id: true } },
+            likes: { where, select: { id: true } }, // did they like this title?
+          },
+        },
       },
     }),
     db.review.aggregate({ where, _avg: { rating: true }, _count: { _all: true, rating: true } }),

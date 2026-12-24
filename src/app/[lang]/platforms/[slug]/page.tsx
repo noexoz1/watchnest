@@ -9,7 +9,9 @@ import { MediaGrid, MediaGridSkeleton } from "@/components/media/MediaRow";
 import { Pagination } from "@/components/media/Pagination";
 import { formatNumber, pageAlternates } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
-import { findPlatform, getPlatforms } from "@/lib/tmdb/platforms";
+import { RegionPicker } from "@/components/region/RegionPicker";
+import { getVisitorRegion, regionName } from "@/lib/region";
+import { findPlatform, getPlatforms, PLATFORM_SLUGS } from "@/lib/tmdb/platforms";
 import { discoverMedia } from "@/lib/tmdb/tmdb";
 import type { DiscoverSort, MediaType } from "@/lib/tmdb/types";
 import { tmdbImage } from "@/lib/tmdb/urls";
@@ -17,16 +19,15 @@ import { ListTransition } from "@/components/motion/ListTransition";
 import { PageTransition } from "@/components/motion/PageTransition";
 
 // "What's on Netflix?": the titles included in one streaming subscription in
-// Turkey (Apple TV: the US, see platforms.ts). Movies or series, by popularity,
-// release date or rating. Like the
-// genre pages, the platform is in the path and the filters are query
+// the visitor's country. Movies or series, by popularity, release date or
+// rating. Like the genre pages, the platform is in the path and the filters are query
 // parameters. TMDB doesn't say when a title was added to a service, so
 // "Newest" means the most recently released titles available there.
 
 type Props = PageProps<"/[lang]/platforms/[slug]">;
 
-export async function generateStaticParams() {
-  return (await getPlatforms()).map((p) => ({ slug: p.slug }));
+export function generateStaticParams() {
+  return PLATFORM_SLUGS.map((slug) => ({ slug }));
 }
 
 async function loadPlatform(params: Props["params"]) {
@@ -61,7 +62,7 @@ export default function PlatformPage({ params, searchParams }: Props) {
 }
 
 async function PlatformHeader({ params }: Pick<Props, "params">) {
-  const [platform, platforms, t] = await Promise.all([loadPlatform(params), getPlatforms(), getText()]);
+  const [platform, t] = await Promise.all([loadPlatform(params), getText()]);
   const logo = tmdbImage(platform.logoPath, "w185");
 
   return (
@@ -75,49 +76,68 @@ async function PlatformHeader({ params }: Pick<Props, "params">) {
           <h1 lang="en" className="font-display text-5xl leading-none tracking-wide sm:text-6xl">
             {platform.name}
           </h1>
-          <p className="mt-1 text-muted">
-            {t.platforms.subtitle(platform.name, platform.region)}
-          </p>
+          <div className="mt-1.5 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p className="text-muted">{t.platforms.subtitle(platform.name)}</p>
+            <Suspense>
+              <RegionPicker />
+            </Suspense>
+          </div>
         </div>
       </div>
 
-      <ChipScroller className="mt-5" label={t.header.platforms} current={platform.slug}>
-        <ul className="flex gap-2">
-          {platforms.map((p) => {
-            const current = p.id === platform.id;
-            const pLogo = tmdbImage(p.logoPath, "w92");
-            return (
-              <li key={p.id} className="shrink-0">
-                <Link
-                  href={`/platforms/${p.slug}`}
-                  aria-current={current ? "page" : undefined}
-                  className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm ${
-                    current
-                      ? "border-accent bg-accent font-medium text-on-accent"
-                      : "border-line-strong hover:bg-surface-2"
-                  }`}
-                >
-                  {pLogo && <Image src={pLogo} alt="" width={24} height={24} className="rounded-full" />}
-                  {p.name}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </ChipScroller>
+      <Suspense fallback={<div className="mt-5 h-9" aria-hidden />}>
+        <PlatformChips current={platform.slug} />
+      </Suspense>
     </>
   );
 }
 
+/** The other services in the visitor's country. */
+async function PlatformChips({ current: slug }: { current: string }) {
+  const [{ region }, t] = await Promise.all([getVisitorRegion(), getText()]);
+  const platforms = await getPlatforms(region);
+  return (
+    <ChipScroller className="mt-5" label={t.header.platforms} current={slug}>
+      <ul className="flex gap-2">
+        {platforms.map((p) => {
+          const current = p.slug === slug;
+          const pLogo = tmdbImage(p.logoPath, "w92");
+          return (
+            <li key={p.slug} className="shrink-0">
+              <Link
+                href={`/platforms/${p.slug}`}
+                aria-current={current ? "page" : undefined}
+                className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm ${
+                  current
+                    ? "border-accent bg-accent font-medium text-on-accent"
+                    : "border-line-strong hover:bg-surface-2"
+                }`}
+              >
+                {pLogo && <Image src={pLogo} alt="" width={24} height={24} className="rounded-full" />}
+                {p.name}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </ChipScroller>
+  );
+}
+
 async function PlatformResults({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
-  const [platform, query] = await Promise.all([loadPlatform(params), searchParams]);
-  const [locale, t] = await Promise.all([getLocale(), getText()]);
+  const [{ slug, name }, query] = await Promise.all([loadPlatform(params), searchParams]);
+  const [{ region }, locale, t] = await Promise.all([getVisitorRegion(), getLocale(), getText()]);
+  const platform = (await getPlatforms(region)).find((p) => p.slug === slug);
+  if (!platform) {
+    return <p className="mt-8 text-muted">{t.platforms.notHere(name, regionName(region, locale))}</p>;
+  }
+
   const mediaType: MediaType = query.type === "tv" ? "tv" : "movie";
   const sort = parseSort(query.sort);
   const page = parsePage(query.page);
   const { results, totalPages, totalResults } = await discoverMedia(
     mediaType,
-    { platform: platform.id, region: platform.region },
+    { platform: { ids: platform.ids, region: platform.catalogue } },
     sort,
     page,
     locale,
@@ -155,7 +175,7 @@ async function PlatformResults({ params, searchParams }: Pick<Props, "params" | 
           {t.platforms.count(formatNumber(totalResults, locale), mediaType)}
         </p>
       </div>
-      {platform.region !== "TR" && (
+      {platform.catalogue !== region && (
         <p className="-mt-3 mb-6 text-sm text-muted">
           {t.platforms.usNote(platform.name)}
         </p>
@@ -166,7 +186,7 @@ async function PlatformResults({ params, searchParams }: Pick<Props, "params" | 
         </p>
       )}
 
-      <ListTransition listKey={`${platform.slug}-${mediaType}-${sort}-${page}`}>
+      <ListTransition listKey={`${region}-${platform.slug}-${mediaType}-${sort}-${page}`}>
         {results.length > 0 ? (
           <MediaGrid items={results} priority />
         ) : (

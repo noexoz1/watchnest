@@ -53,6 +53,10 @@ export const uiEn = {
     removed: (title: string) => `Removed ${title} from your watchlist.`,
     failed: "Could not update your watchlist. Please try again.",
   },
+  region: {
+    label: "Country for streaming services",
+    automatic: (country: string) => `${country} (your location)`,
+  },
   scroll: {
     back: (label: string) => `Scroll ${label} back`,
     forward: (label: string) => `Scroll ${label} forward`,

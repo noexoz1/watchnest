@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getLibraryMarks, getLibraryStatuses } from "@/lib/data/library";
 import { getText } from "@/lib/i18n/server";
 import { shownName } from "@/lib/profile";
+import { getVisitorRegion } from "@/lib/region";
 import { getPlatforms } from "@/lib/tmdb/platforms";
 import { tmdbImage } from "@/lib/tmdb/urls";
 import { PlatformsMenu } from "./PlatformsMenu";
@@ -57,10 +58,10 @@ export async function SiteHeader() {
   );
 }
 
-// The platform list and logos come from TMDB (cached for weeks). Until they
+// The services of the visitor's country, with logos from TMDB. Until they
 // arrive, the fallback above is a plain link to the platforms page.
 async function Platforms() {
-  const platforms = await getPlatforms();
+  const platforms = await getPlatforms((await getVisitorRegion()).region);
   return (
     <PlatformsMenu
       platforms={platforms.map((p) => ({ slug: p.slug, name: p.name, logo: tmdbImage(p.logoPath, "w92") }))}

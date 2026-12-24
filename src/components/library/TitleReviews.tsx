@@ -6,6 +6,7 @@ import { formatDate, formatRating, formatScore } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
 import { shownName } from "@/lib/profile";
 import type { MediaType } from "@/lib/tmdb/types";
+import { HeartIcon } from "./HeartIcon";
 import { WriteReviewButton } from "./WriteReviewButton";
 
 // Reviews written by WatchNest users. Rendered inside <Suspense>.
@@ -49,9 +50,16 @@ export async function TitleReviews({ mediaType, tmdbId }: { mediaType: MediaType
                   <span className="truncate text-xs text-muted">@{review.user.username}</span>
                 )}
               </span>
-              {review.rating !== null && (
-                <span className="shrink-0 font-semibold text-accent-text">★ {formatScore(review.rating, locale)}/10</span>
-              )}
+              <span className="flex shrink-0 items-center gap-2 font-semibold text-accent-text">
+                {/* Nothing is shown without a like: not pressing the heart doesn't mean disliking. */}
+                {review.user.likes.length > 0 && (
+                  <span title={t.reviews.liked}>
+                    <HeartIcon filled />
+                    <span className="sr-only">{t.reviews.liked}</span>
+                  </span>
+                )}
+                {review.rating !== null && <span>★ {formatScore(review.rating, locale)}/10</span>}
+              </span>
             </div>
             {/* React escapes this text, so HTML or scripts in a review are shown as plain text (XSS protection). */}
             {review.text && <p className="mt-2 whitespace-pre-line text-sm text-subtle">{review.text}</p>}

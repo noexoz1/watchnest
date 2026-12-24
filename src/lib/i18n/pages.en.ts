@@ -70,12 +70,13 @@ export const pagesEn = {
     pageTitle: (name: string) => `What's on ${name}`,
     pageDescription: (name: string) =>
       `Popular and new movies and series on ${name}. Add them to your watchlist on WatchNest.`,
-    subtitle: (name: string, region: "TR" | "US") =>
-      `What's on ${name} in ${region === "TR" ? "Turkey" : "the US"} right now`,
+    subtitle: (name: string) => `What's on ${name} right now`,
+    notHere: (name: string, country: string) =>
+      `We have no ${name} catalogue for the chosen country (${country}). Pick another service above, or change the country.`,
     typeLabel: "Movies or series",
     count: (count: string, type: MediaType) => `${count} ${type === "movie" ? "movies" : "series"}`,
     usNote: (name: string) =>
-      `TMDB has no complete ${name} catalogue for Turkey, so this list shows the US one. ${name}'s own shows are the same everywhere; some licensed films may differ.`,
+      `TMDB has no complete ${name} catalogue for this country, so this list shows the US one. ${name}'s own shows are the same everywhere; some licensed films may differ.`,
     newNote: (name: string) => `Most recently released titles you can watch on ${name} with a subscription.`,
     empty: "Nothing found on this page.",
     source: "Availability data from",
@@ -122,21 +123,28 @@ export const pagesEn = {
     write: "Write a review",
     edit: "Edit your review",
     logIn: "Log in to write a review",
+    liked: "Liked it",
+  },
+  stats: {
+    label: "On WatchNest",
+    watched: (count: number) => plural(count, "viewer", "viewers"),
+    lists: (count: number) => plural(count, "list", "lists"),
+    likes: (count: number) => plural(count, "like", "likes"),
   },
   where: {
     title: "Where to watch",
-    titleTurkey: "Where to watch in Turkey",
+    failed: "Couldn't load the streaming options. Please try again later.",
     stream: "Stream",
     rent: "Rent",
     buy: "Buy",
     allOptions: "See all options on TMDB",
     source: "Data from",
-    unavailable: "Not available to stream, rent or buy here right now.",
+    unavailable: "Not available to stream, rent or buy in this country right now.",
     // The date is shown in its own element, so these are split around it.
     upcoming: { movie: ["In cinemas ", ""], tv: ["Premieres ", ""] } as Record<MediaType, [string, string]>,
     inCinemas: "In cinemas now",
     releasedOn: ["Released ", ""] as [string, string],
-    notStreaming: "Not on streaming services here yet.",
+    notStreaming: "Not on streaming services in this country yet.",
   },
   listPages: {
     text: "Collect titles under any name you like, and share a list with a link.",

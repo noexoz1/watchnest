@@ -14,6 +14,7 @@ import { getDetails } from "@/lib/tmdb/tmdb";
 import type { MediaDetails, MediaType } from "@/lib/tmdb/types";
 import { mediaPath, parseMediaId, tmdbImage } from "@/lib/tmdb/urls";
 import { MediaRow } from "./MediaRow";
+import { TitleStats } from "./TitleStats";
 import { TrailerButton } from "./TrailerButton";
 import { WhereToWatch } from "./WhereToWatch";
 import { PageTransition } from "@/components/motion/PageTransition";
@@ -109,19 +110,24 @@ function DetailsView({ item, locale, t }: { item: MediaDetails; locale: Locale; 
           {/* sm:self-start: in the side-by-side layout a flex item stretches to the
               row's height by default. Signed-in users get a taller column (rating +
               review form), which stretched the poster into a tall, blurry crop. */}
-          <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-lg bg-surface-2 shadow-2xl sm:mx-0 sm:w-64 sm:self-start">
-            {poster ? (
-              <Image
-                src={poster}
-                alt={t.posterOf(item.title)}
-                fill
-                preload
-                sizes="(min-width: 640px) 256px, 192px"
-                className="object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-muted">{t.noPoster}</div>
-            )}
+          <div className="mx-auto flex w-48 shrink-0 flex-col gap-4 sm:mx-0 sm:w-64 sm:self-start">
+            <div className="relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-2 shadow-2xl">
+              {poster ? (
+                <Image
+                  src={poster}
+                  alt={t.posterOf(item.title)}
+                  fill
+                  preload
+                  sizes="(min-width: 640px) 256px, 192px"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-muted">{t.noPoster}</div>
+              )}
+            </div>
+            <Suspense fallback={<div className="h-12" aria-hidden />}>
+              <TitleStats mediaType={item.mediaType} tmdbId={item.id} />
+            </Suspense>
           </div>
 
           <div className="flex flex-col gap-4">
@@ -191,7 +197,7 @@ function DetailsView({ item, locale, t }: { item: MediaDetails; locale: Locale; 
               <dd>{t.details.statuses[item.status] ?? item.status}</dd>
             </dl>
 
-            <WhereToWatch providers={item.watchProviders} mediaType={item.mediaType} releaseDate={item.releaseDate} />
+            <WhereToWatch mediaType={item.mediaType} tmdbId={item.id} releaseDate={item.releaseDate} />
 
             <section
               aria-labelledby="your-activity-heading"
