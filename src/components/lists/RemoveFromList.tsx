@@ -1,6 +1,7 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { useText } from "@/components/i18n/LocaleProvider";
 import { removeFromList } from "@/app/actions/lists";
 import type { MediaType } from "@/lib/tmdb/types";
 
@@ -27,15 +28,16 @@ export function RemoveFromList({
 }
 
 function RemoveButton({ title }: { title: string }) {
+  const t = useText();
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
       disabled={pending}
-      aria-label={`Remove ${title} from this list`}
+      aria-label={t.lists.removeLabel(title)}
       className="mt-1 py-1 text-xs text-muted underline-offset-4 hover:text-danger hover:underline disabled:opacity-60"
     >
-      {pending ? "Removing…" : "Remove"}
+      {pending ? t.lists.removing : t.lists.remove}
     </button>
   );
 }

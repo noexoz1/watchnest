@@ -2,17 +2,19 @@
 
 import { useActionState } from "react";
 import { login } from "@/app/actions/auth";
+import { useText } from "@/components/i18n/LocaleProvider";
 import { FormField } from "./FormField";
 import { NextField } from "./NextField";
 
 export function LoginForm() {
+  const t = useText();
   const [state, action, pending] = useActionState(login, undefined);
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <NextField />
       <FormField
-        label="Email"
+        label={t.auth.email}
         name="email"
         type="email"
         autoComplete="email"
@@ -21,7 +23,7 @@ export function LoginForm() {
         errors={state?.fieldErrors?.email}
       />
       <FormField
-        label="Password"
+        label={t.auth.password}
         name="password"
         type="password"
         autoComplete="current-password"
@@ -38,7 +40,7 @@ export function LoginForm() {
         disabled={pending}
         className="mt-2 rounded-md bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
       >
-        {pending ? "Logging in…" : "Log in"}
+        {pending ? t.auth.loggingIn : t.logIn}
       </button>
     </form>
   );

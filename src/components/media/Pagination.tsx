@@ -1,8 +1,9 @@
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
+import { getText } from "@/lib/i18n/server";
 
 // Previous / next links for paged lists (search results, genre pages). Plain
 // links, so every page has its own URL that can be shared or bookmarked.
-export function Pagination({
+export async function Pagination({
   pathname,
   query = {},
   page,
@@ -15,21 +16,22 @@ export function Pagination({
   totalPages: number;
 }) {
   if (totalPages <= 1) return null;
+  const { pagination } = await getText();
   const link = "rounded-md border border-line-strong px-4 py-2 hover:bg-surface-2";
 
   return (
-    <nav aria-label="Pagination" className="mt-10 flex items-center justify-center gap-4 text-sm">
+    <nav aria-label={pagination.label} className="mt-10 flex items-center justify-center gap-4 text-sm">
       {page > 1 && (
         <Link href={{ pathname, query: { ...query, page: page - 1 } }} className={link}>
-          ← Previous
+          {pagination.previous}
         </Link>
       )}
       <span className="text-muted">
-        Page {page} of {totalPages}
+        {pagination.page(page, totalPages)}
       </span>
       {page < totalPages && (
         <Link href={{ pathname, query: { ...query, page: page + 1 } }} className={link}>
-          Next →
+          {pagination.next}
         </Link>
       )}
     </nav>

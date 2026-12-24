@@ -2,26 +2,28 @@
 
 import { useActionState } from "react";
 import { register } from "@/app/actions/auth";
+import { useText } from "@/components/i18n/LocaleProvider";
 import { FormField } from "./FormField";
 import { NextField } from "./NextField";
 
 export function RegisterForm() {
+  const t = useText();
   const [state, action, pending] = useActionState(register, undefined);
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
       <NextField />
       <FormField
-        label="Username"
+        label={t.auth.username}
         name="username"
         autoComplete="username"
         required
         defaultValue={state?.values?.username}
         errors={state?.fieldErrors?.username}
-        hint="3–20 characters: letters, numbers, underscores."
+        hint={t.auth.usernameHint}
       />
       <FormField
-        label="Email"
+        label={t.auth.email}
         name="email"
         type="email"
         autoComplete="email"
@@ -30,13 +32,13 @@ export function RegisterForm() {
         errors={state?.fieldErrors?.email}
       />
       <FormField
-        label="Password"
+        label={t.auth.password}
         name="password"
         type="password"
         autoComplete="new-password"
         required
         errors={state?.fieldErrors?.password}
-        hint="At least 8 characters."
+        hint={t.auth.passwordHint}
       />
       {state?.message && (
         <p role="alert" className="text-sm text-danger">
@@ -48,7 +50,7 @@ export function RegisterForm() {
         disabled={pending}
         className="mt-2 rounded-md bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
       >
-        {pending ? "Creating account…" : "Create account"}
+        {pending ? t.auth.creatingAccount : t.auth.createAccount}
       </button>
     </form>
   );

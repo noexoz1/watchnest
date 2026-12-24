@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useText } from "@/components/i18n/LocaleProvider";
 import { createIntroScene } from "./intro-scene";
 import { scheduleIntroSound, SOUND_LENGTH } from "./intro-sound";
 
@@ -19,6 +20,7 @@ import { scheduleIntroSound, SOUND_LENGTH } from "./intro-sound";
 // keyboard focus, skipping and the clean-up.
 
 export function IntroSplash({ children }: { children: React.ReactNode }) {
+  const t = useText();
   const ref = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLParagraphElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -107,14 +109,12 @@ export function IntroSplash({ children }: { children: React.ReactNode }) {
   return (
     <div
       ref={ref}
-      // Always the dark palette: a cinema is dark, also in the light theme.
-      data-theme="dark"
       className="intro-splash fixed inset-0 z-[60] cursor-default select-none overflow-hidden bg-background text-foreground"
     >
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Welcome to WatchNest"
+        aria-label={t.intro.label}
         className="intro-welcome absolute inset-0 flex items-center justify-center"
       >
         <div aria-hidden className="absolute inset-0 overflow-hidden">
@@ -122,23 +122,23 @@ export function IntroSplash({ children }: { children: React.ReactNode }) {
           <div className="intro-torch absolute inset-0" />
         </div>
         <div className="relative flex flex-col items-center px-4 text-center">
-          <p className="font-display text-7xl leading-none tracking-wide sm:text-9xl">
+          <p lang="en" className="font-display text-7xl leading-none tracking-wide sm:text-9xl">
             Watch<span className="text-accent-text">Nest</span>
           </p>
-          <p className="mt-3 text-base text-subtle sm:text-lg">Every movie and series, in one place.</p>
+          <p className="mt-3 text-base text-subtle sm:text-lg">{t.intro.tagline}</p>
           <button
             type="button"
             data-enter="play"
             className="intro-enter mt-9 rounded-full bg-accent px-12 py-4 text-lg font-semibold text-on-accent outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-4 focus-visible:ring-offset-background"
           >
-            Enter
+            {t.intro.enter}
           </button>
           <button
             type="button"
             data-enter="silent"
             className="mt-5 rounded px-3 py-2 text-sm text-subtle underline-offset-4 hover:text-foreground hover:underline"
           >
-            Enter without sound
+            {t.intro.enterSilent}
           </button>
         </div>
       </div>
@@ -150,14 +150,14 @@ export function IntroSplash({ children }: { children: React.ReactNode }) {
         <div className="intro-seam absolute inset-x-0 top-1/2 h-px" />
         <div className="intro-stage absolute inset-0 flex items-center justify-center bg-black">
           {/* Shown as it is only without WebGL; otherwise the canvas draws it. */}
-          <p ref={logoRef} className="intro-logo font-display uppercase leading-none tracking-wide">
+          <p ref={logoRef} lang="en" className="intro-logo font-display uppercase leading-none tracking-wide">
             Watch<span className="text-accent-text">Nest</span>
           </p>
           <canvas ref={canvasRef} className="intro-canvas absolute inset-0 h-full w-full" />
         </div>
         <p className="intro-hint absolute inset-x-0 bottom-8 text-center text-xs text-muted">
-          <span className="pointer-coarse:hidden">Press any key to skip</span>
-          <span className="hidden pointer-coarse:inline">Tap to skip</span>
+          <span className="pointer-coarse:hidden">{t.intro.skipKey}</span>
+          <span className="hidden pointer-coarse:inline">{t.intro.skipTap}</span>
         </p>
       </div>
     </div>

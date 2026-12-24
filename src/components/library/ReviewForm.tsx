@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { deleteReview, saveReview } from "@/app/actions/library";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
+import { useText } from "@/components/i18n/LocaleProvider";
 import type { MediaType } from "@/lib/tmdb/types";
 
 const RATINGS = Array.from({ length: 10 }, (_, i) => i + 1);
@@ -16,6 +17,7 @@ export function ReviewForm({
   tmdbId: number;
   existing: { rating: number; text: string | null } | null;
 }) {
+  const t = useText();
   const [state, action, pending] = useActionState(saveReview, undefined);
   const [text, setText] = useState(existing?.text ?? "");
   // The form remounts after each save (see UserActivityPanel), so an untouched
@@ -23,7 +25,7 @@ export function ReviewForm({
   const [dirty, setDirty] = useState(false);
   // Mouse preview of a rating: boxes up to the hovered number light up softly.
   const [hovered, setHovered] = useState(0);
-  const statusText = state?.message ?? (existing && !dirty ? "✓ Saved" : "");
+  const statusText = state?.message ?? (existing && !dirty ? t.review.saved : "");
   const statusOk = state ? state.ok : true;
 
   return (
@@ -33,7 +35,7 @@ export function ReviewForm({
         <input type="hidden" name="tmdbId" value={tmdbId} />
 
         <fieldset aria-describedby={state?.fieldErrors?.rating ? "rating-error" : undefined}>
-          <legend className="mb-2 text-sm font-medium">Your rating</legend>
+          <legend className="mb-2 text-sm font-medium">{t.review.rating}</legend>
           <div className="flex flex-wrap gap-1.5" onMouseLeave={() => setHovered(0)}>
             {RATINGS.map((n) => (
               <label key={n} className="cursor-pointer" onMouseEnter={() => setHovered(n)}>
@@ -63,7 +65,7 @@ export function ReviewForm({
 
         <div className="flex flex-col gap-1.5">
           <label htmlFor="review-text" className="text-sm font-medium">
-            Review <span className="font-normal text-muted">(optional)</span>
+            {t.review.review} <span className="font-normal text-muted">{t.optional}</span>
           </label>
           <textarea
             id="review-text"
@@ -74,7 +76,7 @@ export function ReviewForm({
             onChange={(e) => setText(e.target.value)}
             aria-describedby="review-text-count"
             className="rounded-md border border-line-strong bg-surface px-3 py-2 text-sm outline-none focus:border-focus focus:ring-2 focus:ring-focus/40"
-            placeholder="What did you think?"
+            placeholder={t.review.placeholder}
           />
           <p id="review-text-count" className="text-right text-xs text-muted">
             {text.length}/1000
@@ -88,21 +90,21 @@ export function ReviewForm({
             disabled={pending}
             className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60 motion-safe:transition motion-safe:active:scale-95"
           >
-            {pending ? "Saving…" : existing ? "Update review" : "Save review"}
+            {pending ? t.saving : existing ? t.review.update : t.review.save}
           </button>
           <p role="status" className={statusOk ? "text-sm text-success" : "text-sm text-danger"}>
             {pending ? "" : statusText}
           </p>
         </div>
-        <p className="text-xs text-muted">Rating a title also marks it as watched.</p>
+        <p className="text-xs text-muted">{t.review.note}</p>
       </form>
 
       {existing && (
         <ConfirmButton
           action={deleteReview}
           fields={{ mediaType, tmdbId }}
-          label="Delete my review"
-          question="Delete your rating and review?"
+          label={t.review.delete}
+          question={t.review.deleteQuestion}
           className="self-start text-sm text-muted underline-offset-4 hover:text-danger hover:underline"
         />
       )}

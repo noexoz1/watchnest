@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState, useTransition } from "react";
+import { useText } from "@/components/i18n/LocaleProvider";
 import { createList, updateList } from "@/app/actions/lists";
 import { LIST_DESCRIPTION_MAX, LIST_NAME_MAX } from "@/lib/validation/lists";
 
@@ -9,6 +10,7 @@ const INPUT =
 
 // Name + description. Without `list` it creates a new list, with it it edits that one.
 export function ListForm({ list }: { list?: { id: string; name: string; description: string | null } }) {
+  const t = useText();
   const [state, action, pending] = useActionState(list ? updateList : createList, undefined);
   const [name, setName] = useState(list?.name ?? "");
   const [description, setDescription] = useState(list?.description ?? "");
@@ -31,7 +33,7 @@ export function ListForm({ list }: { list?: { id: string; name: string; descript
       {list && <input type="hidden" name="listId" value={list.id} />}
       <div className="flex flex-col gap-1.5">
         <label htmlFor="list-name" className="text-sm font-medium">
-          Name
+          {t.lists.name}
         </label>
         <input
           id="list-name"
@@ -41,7 +43,7 @@ export function ListForm({ list }: { list?: { id: string; name: string; descript
           autoComplete="off"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Rainy day films"
+          placeholder={t.lists.namePlaceholder}
           aria-invalid={shown?.fieldErrors?.name ? true : undefined}
           aria-describedby={shown?.fieldErrors?.name ? "list-name-error" : undefined}
           className={INPUT}
@@ -54,7 +56,7 @@ export function ListForm({ list }: { list?: { id: string; name: string; descript
       </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="list-description" className="text-sm font-medium">
-          Description <span className="font-normal text-muted">(optional)</span>
+          {t.lists.description} <span className="font-normal text-muted">{t.optional}</span>
         </label>
         <textarea
           id="list-description"
@@ -80,7 +82,7 @@ export function ListForm({ list }: { list?: { id: string; name: string; descript
           aria-disabled={pending}
           className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover aria-disabled:opacity-60 motion-safe:transition motion-safe:active:scale-95"
         >
-          {pending ? "Saving…" : list ? "Save changes" : "Create list"}
+          {pending ? t.saving : list ? t.lists.saveChanges : t.lists.createList}
         </button>
         <p role="status" className={shown?.ok ? "text-sm text-success" : "text-sm text-danger"}>
           {pending ? "" : shown?.message}

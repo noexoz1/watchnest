@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import { useState } from "react";
 
 // A Link that fetches the full page (including its cached TMDB data) as soon as

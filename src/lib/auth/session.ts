@@ -7,6 +7,8 @@ import { connection } from "next/server";
 import { cache } from "react";
 import { authHref } from "@/lib/auth/next-path";
 import { db } from "@/lib/db";
+import { localePath } from "@/lib/i18n/config";
+import { requestLocale } from "@/lib/i18n/request";
 
 const COOKIE_NAME = "watchnest_session";
 const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -79,7 +81,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 // to come back to after logging in (the profile if left out).
 export async function requireUser(returnTo: string | null = null): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect(authHref("/login", returnTo));
+  if (!user) redirect(localePath(authHref("/login", returnTo), await requestLocale()));
   return user;
 }
 

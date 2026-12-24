@@ -11,6 +11,7 @@ export function tmdbImage(path: string | null, size: ImageSize): string | null {
 // Readable, keyword-rich URLs for SEO: /movie/550-fight-club
 export function slugify(title: string) {
   return title
+    .replace(/ı/g, "i") // the one Turkish letter that normalize() leaves alone
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
@@ -19,6 +20,7 @@ export function slugify(title: string) {
     .slice(0, 80);
 }
 
+/** `title`: the English title (or MediaSummary.slug), so a title has one address per language. */
 export function mediaPath(mediaType: MediaType, id: number, title: string) {
   const slug = slugify(title);
   return `/${mediaType}/${slug ? `${id}-${slug}` : id}`;

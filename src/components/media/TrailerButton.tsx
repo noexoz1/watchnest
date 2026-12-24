@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useText } from "@/components/i18n/LocaleProvider";
 import type { Trailer } from "@/lib/tmdb/types";
 
 // "Watch trailer" button that opens the YouTube trailer in a modal dialog.
@@ -11,6 +12,7 @@ import type { Trailer } from "@/lib/tmdb/types";
 // frame-src). The native <dialog> gives focus trapping, Escape to close and
 // returning focus to the button for free.
 export function TrailerButton({ trailer, title }: { trailer: Trailer; title: string }) {
+  const t = useText();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
 
@@ -33,12 +35,12 @@ export function TrailerButton({ trailer, title }: { trailer: Trailer; title: str
         <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
           <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z" />
         </svg>
-        Watch trailer
+        {t.trailer.watch}
       </button>
 
       <dialog
         ref={dialogRef}
-        aria-label={`${title} trailer`}
+        aria-label={t.trailer.label(title)}
         // Unmount the iframe on close so the video stops playing.
         onClose={() => setOpen(false)}
         // A click on the dark backdrop (the dialog element itself) closes it.
@@ -51,7 +53,7 @@ export function TrailerButton({ trailer, title }: { trailer: Trailer; title: str
           <button
             type="button"
             onClick={close}
-            aria-label="Close trailer"
+            aria-label={t.trailer.close}
             className="absolute -top-12 right-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
           >
             <svg aria-hidden viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">

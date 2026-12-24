@@ -6,6 +6,8 @@ import { db } from "@/lib/db";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { hashPassword, needsRehash, verifyPassword } from "@/lib/auth/password";
 import { createSession, deleteSession } from "@/lib/auth/session";
+import { localePath } from "@/lib/i18n/config";
+import { requestLocale, requestText } from "@/lib/i18n/request";
 import { clearHits, clientIp, LIMITS, recordHit, retryAfterMinutes } from "@/lib/security/rate-limit";
 import { loginSchema, registerSchema, type AuthFormState } from "@/lib/validation/auth";
 
@@ -14,7 +16,8 @@ import { loginSchema, registerSchema, type AuthFormState } from "@/lib/validatio
 const DUMMY_HASH = hashPassword("not-a-real-password");
 
 export async function register(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
-  const parsed = registerSchema.safeParse(Object.fromEntries(formData));
+  const t = await requestText();
+  const parsed = registerSchema(t).safeParse(Object.fromEntries(formData));
   const values = {
     username: String(formData.get("username") ?? ""),
     email: String(formData.get("email") ?? ""),
@@ -29,13 +32,13 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
   const takenKey = `register:taken:${ip}`;
   const wait = await retryAfterMinutes(registerKey, LIMITS.registerPerIp);
   if (wait > 0) {
-    return { message: `Too many new accounts from your network. Try again in ${wait} minutes.`, values };
+    return { message: t.messages.tooManyAccounts(wait), values };
   }
   // Checked before looking the account up, so once the limit is reached the
   // form stops revealing which emails are registered.
   const takenWait = await retryAfterMinutes(takenKey, LIMITS.registerTakenPerIp);
   if (takenWait > 0) {
-    return { message: `Too many sign-up attempts from your network. Try again in ${takenWait} minutes.`, values };
+    return { message: t.messages.tooManySignUps(takenWait), values };
   }
 
   const existing = await db.user.findFirst({
@@ -47,8 +50,8 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
     return {
       fieldErrors:
         existing.email === email
-          ? { email: ["An account with this email already exists."] }
-          : { username: ["This username is taken."] },
+          ? { email: [t.messages.emailTaken] }
+          : { username: [t.messages.usernameTaken] },
       values,
     };
   }
@@ -58,11 +61,12 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
   });
   await recordHit(registerKey);
   await createSession(user.id);
-  redirect(safeNextPath(formData.get("next")) ?? "/profile");
+  redirect(localePath(safeNextPath(formData.get("next")) ?? "/profile", await requestLocale()));
 }
 
 export async function login(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
-  const parsed = loginSchema.safeParse(Object.fromEntries(formData));
+  const t = await requestText();
+  const parsed = loginSchema(t).safeParse(Object.fromEntries(formData));
   const values = { email: String(formData.get("email") ?? "") };
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
@@ -77,7 +81,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
     await retryAfterMinutes(ipKey, LIMITS.loginPerIp),
   );
   if (wait > 0) {
-    return { message: `Too many failed attempts. Try again in ${wait} minutes.`, values };
+    return { message: t.messages.tooManyLogins(wait), values };
   }
 
   const user = await db.user.findUnique({ where: { email } });
@@ -86,7 +90,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
     await recordHit(emailKey);
     await recordHit(ipKey);
     // Same message for both cases so attackers can't tell which part was wrong.
-    return { message: "Invalid email or password.", values };
+    return { message: t.messages.invalidLogin, values };
   }
 
   // Hashes made before the cost was raised are upgraded now, while the
@@ -96,10 +100,10 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   }
   await clearHits(emailKey);
   await createSession(user.id);
-  redirect(safeNextPath(formData.get("next")) ?? "/profile");
+  redirect(localePath(safeNextPath(formData.get("next")) ?? "/profile", await requestLocale()));
 }
 
 export async function logout() {
   await deleteSession();
-  redirect("/");
+  redirect(localePath("/", await requestLocale()));
 }

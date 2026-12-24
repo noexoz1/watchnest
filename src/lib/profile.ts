@@ -2,14 +2,14 @@
 // inject arbitrary CSS, and every colour was checked to keep the initial letter
 // readable (white text at least 4.5:1, dark text on amber 11.9:1).
 export const AVATAR_COLORS = {
-  amber: { label: "Amber", className: "bg-amber-400 text-zinc-950" },
-  orange: { label: "Orange", className: "bg-orange-700 text-white" },
-  rose: { label: "Rose", className: "bg-rose-600 text-white" },
-  pink: { label: "Pink", className: "bg-pink-700 text-white" },
-  violet: { label: "Violet", className: "bg-violet-600 text-white" },
-  sky: { label: "Blue", className: "bg-sky-700 text-white" },
-  emerald: { label: "Green", className: "bg-emerald-700 text-white" },
-  zinc: { label: "Graphite", className: "bg-zinc-700 text-white" },
+  amber: "bg-amber-400 text-zinc-950",
+  orange: "bg-orange-700 text-white",
+  rose: "bg-rose-600 text-white",
+  pink: "bg-pink-700 text-white",
+  violet: "bg-violet-600 text-white",
+  sky: "bg-sky-700 text-white",
+  emerald: "bg-emerald-700 text-white",
+  zinc: "bg-zinc-700 text-white",
 } as const;
 
 export type AvatarColor = keyof typeof AVATAR_COLORS;

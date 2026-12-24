@@ -1,6 +1,8 @@
 import Image from "next/image";
+import { getText } from "@/lib/i18n/server";
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const t = await getText();
   return (
     <footer className="mt-16 border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted sm:flex-row sm:items-center">
@@ -14,10 +16,7 @@ export function SiteFooter() {
             unoptimized // SVG, already tiny; Next's optimizer is for raster images
           />
         </a>
-        <p>
-          Movie and series data and images are provided by TMDB. This website uses TMDB and the TMDB
-          APIs but is not endorsed, certified, or otherwise approved by TMDB.
-        </p>
+        <p>{t.site.footer}</p>
       </div>
     </footer>
   );

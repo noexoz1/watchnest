@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Text } from "@/lib/i18n/text";
 import { titleRefSchema } from "./library";
 
 export const LIST_NAME_MAX = 60;
@@ -9,24 +10,24 @@ export const MAX_LIST_ITEMS = 200;
 
 const listId = z.string().min(1).max(40);
 
-export const listSchema = z.object({
+export const listSchema = ({ validation: t }: Text) => z.object({
   name: z
     .string()
     .trim()
-    .min(1, "Give your list a name.")
-    .max(LIST_NAME_MAX, `List names can be at most ${LIST_NAME_MAX} characters.`)
+    .min(1, t.listName)
+    .max(LIST_NAME_MAX, t.listNameLong(LIST_NAME_MAX))
     // No invisible control characters (line breaks, zero-width tricks).
-    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}\u200B\u202A-\u202E\u2066-\u2069]*$/u, "List names can't contain hidden characters."),
+    .regex(/^[^\p{Cc}\p{Zl}\p{Zp}\u200B\u202A-\u202E\u2066-\u2069]*$/u, t.listNameHidden),
   description: z
     .string()
     .trim()
-    .max(LIST_DESCRIPTION_MAX, `Descriptions can be at most ${LIST_DESCRIPTION_MAX} characters.`)
+    .max(LIST_DESCRIPTION_MAX, t.descriptionLong(LIST_DESCRIPTION_MAX))
     .optional()
     .transform((text) => text || null),
 });
 
 export const listRefSchema = z.object({ listId });
-export const listEditSchema = listSchema.extend({ listId });
+export const listEditSchema = (text: Text) => listSchema(text).extend({ listId });
 export const listItemSchema = titleRefSchema.extend({ listId });
 export const sharingSchema = z.object({ listId, share: z.enum(["on", "off"]) });
 

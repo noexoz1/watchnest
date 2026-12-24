@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { getLocale } from "@/lib/i18n/server";
 import { getPopular, getTrending } from "@/lib/tmdb/tmdb";
 import { tmdbImage } from "@/lib/tmdb/urls";
 
@@ -9,7 +10,8 @@ const PER_ROW = 10;
 // posters. Purely decorative. The images are lazy, and the whole screen is
 // display:none for everyone who doesn't see it, so they download nothing.
 export async function PosterWall() {
-  const lists = await Promise.all([getTrending(), getPopular("movie"), getPopular("tv")]);
+  const locale = await getLocale();
+  const lists = await Promise.all([getTrending(locale), getPopular("movie", locale), getPopular("tv", locale)]);
   const posters = [...new Set(lists.flat().flatMap((item) => item.posterPath ?? []))];
   if (posters.length < PER_ROW) return null; // too few to fill a row: plain dark background
 

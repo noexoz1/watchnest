@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { authHref } from "@/lib/auth/next-path";
+import { stripLocale } from "@/lib/i18n/config";
 
 // A link to the login or sign-up page that brings the visitor back to the
 // page they are on now. On the login and sign-up pages themselves it passes
@@ -17,7 +18,8 @@ export function AuthLink({
   className?: string;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  // Without the language: it is added back after logging in, in case it was switched on the way.
+  const pathname = stripLocale(usePathname());
   const params = useSearchParams();
   const onAuthPage = pathname === "/login" || pathname === "/register";
   const query = params.toString();

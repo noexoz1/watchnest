@@ -1,8 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import Link from "@/components/i18n/Link";
+import { useText } from "@/components/i18n/LocaleProvider";
+import { useId } from "react";
+import { useDisclosure } from "./useDisclosure";
 
 export type MenuPlatform = { slug: string; name: string; logo: string | null };
 
@@ -13,39 +15,12 @@ export type MenuPlatform = { slug: string; name: string; logo: string | null };
 // keyboard behave. Closes on Escape, on a click outside, when focus leaves it,
 // and when a platform is picked.
 export function PlatformsMenu({ platforms }: { platforms: MenuPlatform[] }) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const t = useText();
+  const { open, setOpen, rootRef, buttonRef, onBlur } = useDisclosure();
   const panelId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
   return (
-    <div
-      ref={rootRef}
-      className="relative"
-      onBlur={(event) => {
-        // Tabbing past the last link closes the list.
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
-      }}
-    >
+    <div ref={rootRef} className="relative" onBlur={onBlur}>
       <button
         ref={buttonRef}
         type="button"
@@ -54,7 +29,7 @@ export function PlatformsMenu({ platforms }: { platforms: MenuPlatform[] }) {
         onClick={() => setOpen((value) => !value)}
         className="flex items-center gap-1 rounded-md px-3 py-2 text-sm hover:bg-surface-2 aria-expanded:bg-surface-2"
       >
-        Platforms
+        {t.header.platforms}
         <svg
           aria-hidden
           viewBox="0 0 24 24"
@@ -98,7 +73,7 @@ export function PlatformsMenu({ platforms }: { platforms: MenuPlatform[] }) {
           onClick={() => setOpen(false)}
           className="mt-1 block rounded-lg border-t border-line px-2 pb-1.5 pt-2.5 text-sm text-muted hover:text-foreground"
         >
-          All platforms →
+          {t.header.allPlatforms}
         </Link>
       </div>
     </div>

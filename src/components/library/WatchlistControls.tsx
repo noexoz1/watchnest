@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { updateWatchStatus } from "@/app/actions/library";
+import { useText } from "@/components/i18n/LocaleProvider";
 import type { MediaType } from "@/lib/tmdb/types";
 
 type Status = "PLANNED" | "WATCHED" | null;
@@ -17,6 +18,7 @@ export function WatchlistControls({
   tmdbId: number;
   status: Status;
 }) {
+  const t = useText();
   // Counts status changes after the first render, so the check mark of the
   // newly selected button pops (React's "previous value in state" pattern).
   const [prevStatus, setPrevStatus] = useState(status);
@@ -36,10 +38,10 @@ export function WatchlistControls({
       <input type="hidden" name="mediaType" value={mediaType} />
       <input type="hidden" name="tmdbId" value={tmdbId} />
       <StatusButton value={status === "PLANNED" ? "REMOVE" : "PLANNED"} active={status === "PLANNED"}>
-        {status === "PLANNED" ? <>{check} On your watchlist</> : "+ Want to watch"}
+        {status === "PLANNED" ? <>{check} {t.card.onYourWatchlist}</> : `+ ${t.watch.want}`}
       </StatusButton>
       <StatusButton value={status === "WATCHED" ? "REMOVE" : "WATCHED"} active={status === "WATCHED"}>
-        {status === "WATCHED" ? <>{check} Watched</> : "Mark as watched"}
+        {status === "WATCHED" ? <>{check} {t.watched}</> : t.watch.markWatched}
       </StatusButton>
     </form>
   );

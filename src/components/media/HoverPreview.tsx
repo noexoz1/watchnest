@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useText } from "@/components/i18n/LocaleProvider";
 import { CheckIcon, EyeIcon, PlusIcon } from "@/components/library/icons";
 import { useQuickAdd } from "@/components/library/useQuickAdd";
 import type { PreviewData } from "./MediaCard";
@@ -136,6 +137,7 @@ function PreviewPanel({
   panelRef: React.RefObject<HTMLDivElement | null>;
   onNavigate: () => void;
 }) {
+  const t = useText();
   // Centred on the poster, then pushed inside the window. The height is only
   // known after rendering, so the final position is set before the first paint.
   const centerX = rect.left + rect.width / 2;
@@ -174,12 +176,12 @@ function PreviewPanel({
           <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/10 to-transparent" />
         </div>
         <div className="relative -mt-6 px-4">
-          <p className="font-display text-3xl leading-none tracking-wide group-hover/preview:text-accent-text">
+          <p lang={data.titleLang} className="font-display text-3xl leading-none tracking-wide group-hover/preview:text-accent-text">
             {data.title}
           </p>
           <p className="mt-1.5 flex items-center gap-2 text-xs text-muted">
             {data.meta}
-            {data.rating > 0 && <span className="font-medium text-accent-text">★ {data.rating.toFixed(1)}</span>}
+            {data.rating && <span className="font-medium text-accent-text">★ {data.rating}</span>}
           </p>
           {data.overview && <p className="mt-2 line-clamp-4 text-sm text-subtle">{data.overview}</p>}
         </div>
@@ -193,7 +195,7 @@ function PreviewPanel({
             onClick={onNavigate}
             className="rounded-md border border-line-strong px-3 py-1.5 text-sm hover:bg-surface-2 motion-safe:active:scale-95"
           >
-            Details
+            {t.card.details}
           </Link>
         </div>
       </div>
@@ -202,13 +204,14 @@ function PreviewPanel({
 }
 
 function PreviewAddButton({ data }: { data: PreviewData }) {
+  const t = useText();
   const { ready, signedIn, status, pending, toggle, bursts } = useQuickAdd(data.mediaType, data.id, data.title);
   if (!ready) return null;
 
   if (status === "WATCHED") {
     return (
       <span className="flex items-center gap-1.5 rounded-md bg-surface-2 px-3 py-1.5 text-sm text-success">
-        <EyeIcon size={16} /> Watched
+        <EyeIcon size={16} /> {t.watched}
       </span>
     );
   }
@@ -229,7 +232,7 @@ function PreviewAddButton({ data }: { data: PreviewData }) {
       ) : (
         <PlusIcon size={16} />
       )}
-      {!signedIn ? "Log in to add" : added ? "On watchlist" : "Watchlist"}
+      {!signedIn ? t.card.logInToAdd : added ? t.card.onWatchlist : t.card.addToWatchlist}
     </button>
   );
 }

@@ -23,7 +23,7 @@ export function Avatar({
   return (
     <span
       aria-hidden
-      className={`inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ${SIZES[size]} ${AVATAR_COLORS[avatarColor(color)].className}`}
+      className={`inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold ${SIZES[size]} ${AVATAR_COLORS[avatarColor(color)]}`}
     >
       {initial}
     </span>

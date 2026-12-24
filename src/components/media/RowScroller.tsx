@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useText } from "@/components/i18n/LocaleProvider";
 
 // Sideways-scrolling list with previous/next buttons on larger screens. On
 // phones people swipe, so the buttons are hidden there. The cards are server
 // components passed in as children.
 export function RowScroller({ label, children }: { label: string; children: React.ReactNode }) {
+  const t = useText();
   const listRef = useRef<HTMLUListElement>(null);
   const [canScroll, setCanScroll] = useState({ back: false, forward: false });
 
@@ -47,12 +49,12 @@ export function RowScroller({ label, children }: { label: string; children: Reac
         {children}
       </ul>
       {canScroll.back && (
-        <button type="button" aria-label={`Scroll ${label} back`} onClick={() => scroll(-1)} className={`${button} -left-4`}>
+        <button type="button" aria-label={t.scroll.back(label)} onClick={() => scroll(-1)} className={`${button} -left-4`}>
           <Chevron direction="left" />
         </button>
       )}
       {canScroll.forward && (
-        <button type="button" aria-label={`Scroll ${label} forward`} onClick={() => scroll(1)} className={`${button} -right-4`}>
+        <button type="button" aria-label={t.scroll.forward(label)} onClick={() => scroll(1)} className={`${button} -right-4`}>
           <Chevron direction="right" />
         </button>
       )}

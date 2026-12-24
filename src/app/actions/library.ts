@@ -6,6 +6,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { toDbMediaType, WatchStatus } from "@/lib/data/library";
+import { localePath } from "@/lib/i18n/config";
+import { requestLocale, requestText } from "@/lib/i18n/request";
 import { findDetails } from "@/lib/tmdb/tmdb";
 import {
   reviewSchema,
@@ -18,7 +20,7 @@ import {
 // endpoints, so hiding a button in the UI is not enough.
 async function signedInUser() {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(localePath("/login", await requestLocale()));
   return user;
 }
 
@@ -33,8 +35,9 @@ export async function updateWatchStatus(formData: FormData) {
     await db.watchlistItem.deleteMany({ where: key });
   } else {
     // Title and poster come from TMDB on the server, not from the form,
-    // so users can't store made-up titles or ids that don't exist.
-    const details = await findDetails(mediaType, tmdbId);
+    // so users can't store made-up titles or ids that don't exist. Always the
+    // English title, whatever language the page is in (see localizeSaved).
+    const details = await findDetails(mediaType, tmdbId, "en");
     if (!details) return;
     const fields = { title: details.title, posterPath: details.posterPath };
     await db.watchlistItem.upsert({
@@ -64,7 +67,7 @@ export async function quickAdd(input: { mediaType: string; tmdbId: number; add: 
 
   let status: "PLANNED" | "WATCHED" | null = null;
   if (input.add) {
-    const details = await findDetails(mediaType, tmdbId);
+    const details = await findDetails(mediaType, tmdbId, "en");
     if (!details) return { ok: false, reason: "invalid" };
     const fields = { title: details.title, posterPath: details.posterPath };
     const item = await db.watchlistItem.upsert({
@@ -83,14 +86,15 @@ export async function quickAdd(input: { mediaType: string; tmdbId: number; add: 
 
 export async function saveReview(_prev: ReviewFormState, formData: FormData): Promise<ReviewFormState> {
   const user = await signedInUser();
-  const parsed = reviewSchema.safeParse(Object.fromEntries(formData));
+  const t = await requestText();
+  const parsed = reviewSchema(t).safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
   const { mediaType, tmdbId, rating, text } = parsed.data;
 
-  const details = await findDetails(mediaType, tmdbId);
-  if (!details) return { message: "This title could not be found." };
+  const details = await findDetails(mediaType, tmdbId, "en");
+  if (!details) return { message: t.messages.titleNotFound };
 
   const key = { userId: user.id, tmdbId, mediaType: toDbMediaType(mediaType) };
   const fields = { title: details.title, posterPath: details.posterPath };
@@ -109,7 +113,7 @@ export async function saveReview(_prev: ReviewFormState, formData: FormData): Pr
     }),
   ]);
   refresh();
-  return { ok: true, message: "Your review was saved." };
+  return { ok: true, message: t.messages.reviewSaved };
 }
 
 export async function deleteReview(formData: FormData) {

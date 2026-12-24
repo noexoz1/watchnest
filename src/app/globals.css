@@ -1,16 +1,12 @@
 @import "tailwindcss";
 
-/* `light:` utilities apply while the light theme is active (e.g. light:hidden). */
-@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
-
 /*
  * Design tokens. Components use names that describe a colour's job
- * (bg-surface, text-muted, bg-accent) instead of raw palette values, so the
- * light and dark themes only swap the values below. Dark is the default:
- * posters and backdrops read best on a dark background.
+ * (bg-surface, text-muted, bg-accent) instead of raw palette values, so a
+ * colour changes in one place. The site is dark only: posters and backdrops
+ * read best on a dark background.
  */
-:root,
-[data-theme="dark"] {
+:root {
   color-scheme: dark;
   --background: #09090b; /* zinc-950: page */
   --foreground: #f4f4f5; /* zinc-100: main text */
@@ -28,26 +24,6 @@
   --focus: #fbbf24; /* focus rings */
   --danger: #f87171; /* red-400 */
   --success: #4ade80; /* green-400 */
-}
-
-[data-theme="light"] {
-  color-scheme: light;
-  --background: #fafafa; /* zinc-50 */
-  --foreground: #18181b; /* zinc-900 */
-  --surface: #ffffff;
-  --surface-2: #e4e4e7; /* zinc-200 */
-  --line: #e4e4e7; /* zinc-200 */
-  --line-strong: #71717a; /* zinc-500 (4.6:1) */
-  --subtle: #3f3f46; /* zinc-700 */
-  --muted: #52525b; /* zinc-600 (7:1 on the page) */
-  --accent: #fbbf24; /* buttons keep the brand amber; dark text stays readable */
-  --accent-hover: #f59e0b; /* amber-500 */
-  --accent-text: #b45309; /* amber-700: amber-400 text would be 1.7:1 on white */
-  --accent-strong: #92400e; /* amber-800 */
-  --on-accent: #09090b;
-  --focus: #b45309; /* amber-700: focus rings need 3:1 against the page */
-  --danger: #b91c1c; /* red-700 */
-  --success: #15803d; /* green-700 */
 }
 
 @theme inline {
@@ -467,4 +443,11 @@ html[data-intro="welcome"] {
   [data-tilt]::after {
     display: none;
   }
+}
+
+/* Turkish: the display font draws small letters as capitals, but "i" would lose
+   its dot (LISTELERIM). Real capitals follow the text's language: LİSTELERİM,
+   while English titles (lang="en") keep a plain I. */
+.font-display:lang(tr) {
+  text-transform: uppercase;
 }

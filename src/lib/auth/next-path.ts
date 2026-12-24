@@ -1,3 +1,5 @@
+import { stripLocale } from "@/lib/i18n/config";
+
 // The "?next=" address: the page to return to after logging in or signing up.
 // It travels in the URL, so anyone can put anything in it. Without this check
 // a link such as /login?next=https://evil.example would send people to someone
@@ -21,13 +23,13 @@ export function safeNextPath(value: unknown): string | null {
   if (url.origin !== BASE) return null;
   // "/.//evil.example" only becomes "//evil.example" once it has been parsed.
   if (url.pathname.startsWith("//")) return null;
-  if (AUTH_PAGES.includes(url.pathname)) return null;
+  if (AUTH_PAGES.includes(stripLocale(url.pathname))) return null;
   return url.pathname + url.search + url.hash;
 }
 
-/** A link to the login or sign-up page that remembers where the visitor was. */
+/** A link to the login or sign-up page that remembers where the visitor was. Add the language with localePath(). */
 export function authHref(page: "/login" | "/register", from: string | null): string {
   const next = safeNextPath(from);
   // From the home page there is nothing to return to; the profile is more useful.
-  return next && next !== "/" ? `${page}?next=${encodeURIComponent(next)}` : page;
+  return next && stripLocale(next) !== "/" ? `${page}?next=${encodeURIComponent(next)}` : page;
 }

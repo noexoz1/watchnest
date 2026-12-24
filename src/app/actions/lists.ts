@@ -7,6 +7,8 @@ import { z } from "zod";
 import { getCurrentUser, requireUser } from "@/lib/auth/session";
 import { toDbMediaType } from "@/lib/data/library";
 import { db } from "@/lib/db";
+import { localePath } from "@/lib/i18n/config";
+import { requestLocale, requestText } from "@/lib/i18n/request";
 import { findDetails } from "@/lib/tmdb/tmdb";
 import { titleRefSchema } from "@/lib/validation/library";
 import {
@@ -24,29 +26,29 @@ import {
 // puts the user's id in the database filter: a list id that belongs to someone
 // else simply matches nothing.
 
-const TOO_MANY_LISTS = `You can have at most ${MAX_LISTS} lists.`;
-
 /** The form on /lists: creates an empty list and opens it. */
 export async function createList(_prev: ListFormState, formData: FormData): Promise<ListFormState> {
   const user = await requireUser("/lists");
-  const parsed = listSchema.safeParse(Object.fromEntries(formData));
+  const t = await requestText();
+  const parsed = listSchema(t).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
-  if ((await db.list.count({ where: { userId: user.id } })) >= MAX_LISTS) return { message: TOO_MANY_LISTS };
+  if ((await db.list.count({ where: { userId: user.id } })) >= MAX_LISTS) return { message: t.messages.tooManyLists(MAX_LISTS) };
 
   const list = await db.list.create({ data: { ...parsed.data, userId: user.id } });
-  redirect(`/lists/${list.id}`);
+  redirect(localePath(`/lists/${list.id}`, await requestLocale()));
 }
 
 export async function updateList(_prev: ListFormState, formData: FormData): Promise<ListFormState> {
   const user = await requireUser("/lists");
-  const parsed = listEditSchema.safeParse(Object.fromEntries(formData));
+  const t = await requestText();
+  const parsed = listEditSchema(t).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
   const { listId, ...data } = parsed.data;
 
   const { count } = await db.list.updateMany({ where: { id: listId, userId: user.id }, data });
-  if (!count) return { message: "This list no longer exists." };
+  if (!count) return { message: t.messages.listGone };
   refresh();
-  return { ok: true, message: "Your list was saved." };
+  return { ok: true, message: t.messages.listSaved };
 }
 
 export async function deleteList(formData: FormData) {
@@ -55,7 +57,7 @@ export async function deleteList(formData: FormData) {
   if (parsed.success) {
     await db.list.deleteMany({ where: { id: parsed.data.listId, userId: user.id } });
   }
-  redirect("/lists");
+  redirect(localePath("/lists", await requestLocale()));
 }
 
 /** Turns the share link on or off. Every link is new; an old one never works again. */
@@ -89,9 +91,6 @@ export async function removeFromList(formData: FormData) {
 
 export type ListActionResult = { ok: true } | { ok: false; error: string };
 
-const INVALID: ListActionResult = { ok: false, error: "Something went wrong. Reload the page and try again." };
-const SIGNED_OUT: ListActionResult = { ok: false, error: "You are logged out. Log in again to change your lists." };
-
 /** The checkboxes on a title's page: adds the title to one list or takes it out. */
 export async function setInList(input: {
   listId: string;
@@ -100,25 +99,27 @@ export async function setInList(input: {
   included: boolean;
 }): Promise<ListActionResult> {
   const user = await getCurrentUser();
-  if (!user) return SIGNED_OUT;
+  const { messages } = await requestText();
+  const invalid = { ok: false as const, error: messages.invalid };
+  if (!user) return { ok: false, error: messages.signedOut };
   const parsed = listItemSchema.safeParse(input);
-  if (!parsed.success || typeof input.included !== "boolean") return INVALID;
+  if (!parsed.success || typeof input.included !== "boolean") return invalid;
   const { listId, mediaType, tmdbId } = parsed.data;
 
   const list = await db.list.findFirst({
     where: { id: listId, userId: user.id },
     select: { id: true, _count: { select: { items: true } } },
   });
-  if (!list) return { ok: false, error: "This list no longer exists." };
+  if (!list) return { ok: false, error: messages.listGone };
   const key = { listId: list.id, tmdbId, mediaType: toDbMediaType(mediaType) };
 
   if (input.included) {
     if (list._count.items >= MAX_LIST_ITEMS) {
-      return { ok: false, error: `A list can hold at most ${MAX_LIST_ITEMS} titles.` };
+      return { ok: false, error: messages.listFull(MAX_LIST_ITEMS) };
     }
     // Title and poster come from TMDB on the server, never from the browser.
-    const details = await findDetails(mediaType, tmdbId);
-    if (!details) return INVALID;
+    const details = await findDetails(mediaType, tmdbId, "en");
+    if (!details) return invalid;
     await db.listItem.upsert({
       where: { listId_tmdbId_mediaType: key },
       create: { ...key, title: details.title, posterPath: details.posterPath },
@@ -140,16 +141,19 @@ export async function createListWithTitle(input: {
   tmdbId: number;
 }): Promise<ListActionResult> {
   const user = await getCurrentUser();
-  if (!user) return SIGNED_OUT;
-  const list = listSchema.pick({ name: true }).safeParse(input);
+  const t = await requestText();
+  const { messages } = t;
+  const invalid = { ok: false as const, error: messages.invalid };
+  if (!user) return { ok: false, error: messages.signedOut };
+  const list = listSchema(t).pick({ name: true }).safeParse(input);
   if (!list.success) return { ok: false, error: list.error.issues[0].message };
   const title = titleRefSchema.safeParse(input);
-  if (!title.success) return INVALID;
-  if ((await db.list.count({ where: { userId: user.id } })) >= MAX_LISTS) return { ok: false, error: TOO_MANY_LISTS };
+  if (!title.success) return invalid;
+  if ((await db.list.count({ where: { userId: user.id } })) >= MAX_LISTS) return { ok: false, error: messages.tooManyLists(MAX_LISTS) };
 
   const { mediaType, tmdbId } = title.data;
-  const details = await findDetails(mediaType, tmdbId);
-  if (!details) return INVALID;
+  const details = await findDetails(mediaType, tmdbId, "en");
+  if (!details) return invalid;
   await db.list.create({
     data: {
       userId: user.id,

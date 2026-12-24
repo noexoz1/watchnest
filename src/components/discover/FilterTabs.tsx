@@ -1,12 +1,8 @@
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
 import type { LinkProps } from "next/link";
 import type { DiscoverSort } from "@/lib/tmdb/types";
 
-export const SORT_LABELS: Record<DiscoverSort, string> = {
-  popular: "Popular",
-  new: "Newest",
-  top: "Top rated",
-};
+export const SORTS: DiscoverSort[] = ["popular", "new", "top"];
 
 /** Reads ?sort= from the URL; anything unknown falls back to "popular". */
 export function parseSort(value: string | string[] | undefined): DiscoverSort {

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { MediaType as DbMediaType, WatchStatus } from "@/generated/prisma/client";
 import type { MediaSummary, MediaType } from "@/lib/tmdb/types";
+import { slugify } from "@/lib/tmdb/urls";
 
 // Data access for a user's watchlist and reviews. Every function that returns
 // private data takes the userId of the *signed-in* user from the session,
@@ -19,7 +20,7 @@ export function fromDbMediaType(mediaType: DbMediaType): MediaType {
   return mediaType === DbMediaType.MOVIE ? "movie" : "tv";
 }
 
-/** A saved title in the shape poster cards expect. */
+/** A saved title in the shape poster cards expect. Titles are saved in English; see localizeSaved(). */
 export function savedToSummary(item: {
   tmdbId: number;
   mediaType: DbMediaType;
@@ -30,6 +31,8 @@ export function savedToSummary(item: {
     id: item.tmdbId,
     mediaType: fromDbMediaType(item.mediaType),
     title: item.title,
+    titleLang: "en",
+    slug: slugify(item.title),
     posterPath: item.posterPath,
     backdropPath: null,
     year: null,

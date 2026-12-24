@@ -1,4 +1,6 @@
 import { connection } from "next/server";
+import { formatDate, INTL_LOCALE, type Locale } from "@/lib/i18n/config";
+import { getLocale, getText } from "@/lib/i18n/server";
 import type { MediaType } from "@/lib/tmdb/types";
 
 // How long after its release a film counts as "in cinemas" when no streaming,
@@ -22,10 +24,12 @@ export async function ReleaseInfo({
   hasProviders: boolean;
 }) {
   await connection();
+  const [locale, t] = await Promise.all([getLocale(), getText()]);
   const days = releaseDate ? daysFromToday(releaseDate) : null;
 
   if (releaseDate && days !== null && days > 0) {
-    const [, month, day] = releaseDate.split("-").map(Number);
+    const day = Number(releaseDate.split("-")[2]);
+    const [before, after] = t.where.upcoming[mediaType];
     return (
       <Box
         className={hasProviders ? "mb-3" : undefined}
@@ -33,17 +37,19 @@ export async function ReleaseInfo({
           // Calendar leaf: decorative, the full date is in the text next to it.
           <div aria-hidden className="w-12 shrink-0 overflow-hidden rounded-lg border border-line-strong text-center">
             <div className="bg-accent py-0.5 text-[10px] font-bold uppercase tracking-widest text-on-accent">
-              {MONTHS[month - 1]}
+              {shortMonth(releaseDate, locale)}
             </div>
             <div className="py-0.5 font-display text-2xl leading-tight">{day}</div>
           </div>
         }
         title={
           <>
-            {mediaType === "movie" ? "In cinemas" : "Premieres"} <ReleaseDate iso={releaseDate} />
+            {before}
+            <ReleaseDate iso={releaseDate} locale={locale} />
+            {after}
           </>
         }
-        detail={relative(days)}
+        detail={relative(days, locale)}
       />
     );
   }
@@ -60,14 +66,16 @@ export async function ReleaseInfo({
               <TicketIcon />
             </div>
           }
-          title="In cinemas now"
+          title={t.where.inCinemas}
           detail={
             <>
-              Released <ReleaseDate iso={releaseDate} />
+              {t.where.releasedOn[0]}
+              <ReleaseDate iso={releaseDate} locale={locale} />
+              {t.where.releasedOn[1]}
             </>
           }
         />
-        <p className="mt-3 text-sm text-muted">Not on streaming services here yet.</p>
+        <p className="mt-3 text-sm text-muted">{t.where.notStreaming}</p>
       </>
     );
   }
@@ -75,8 +83,9 @@ export async function ReleaseInfo({
   return hasProviders ? null : <NotAvailable />;
 }
 
-export function NotAvailable() {
-  return <p className="text-sm text-muted">Not available to stream, rent or buy here right now.</p>;
+export async function NotAvailable() {
+  const t = await getText();
+  return <p className="text-sm text-muted">{t.where.unavailable}</p>;
 }
 
 function Box({
@@ -101,16 +110,12 @@ function Box({
   );
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function shortMonth(iso: string, locale: Locale) {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString(INTL_LOCALE[locale], { month: "short", timeZone: "UTC" });
+}
 
-function ReleaseDate({ iso }: { iso: string }) {
-  const text = new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-  return <time dateTime={iso}>{text}</time>;
+function ReleaseDate({ iso, locale }: { iso: string; locale: Locale }) {
+  return <time dateTime={iso}>{formatDate(new Date(`${iso}T00:00:00Z`), locale)}</time>;
 }
 
 /** Whole days from today (UTC) to the date: 1 = tomorrow, -1 = yesterday. */
@@ -123,10 +128,10 @@ function daysFromToday(iso: string) {
 }
 
 // "Tomorrow", "In 12 days", "In 3 months".
-function relative(days: number) {
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+function relative(days: number, locale: Locale) {
+  const rtf = new Intl.RelativeTimeFormat(INTL_LOCALE[locale], { numeric: "auto" });
   const text = days < 45 ? rtf.format(days, "day") : rtf.format(Math.round(days / 30), "month");
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return text.charAt(0).toLocaleUpperCase(INTL_LOCALE[locale]) + text.slice(1);
 }
 
 function TicketIcon() {

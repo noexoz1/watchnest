@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { AddToLists } from "@/components/lists/AddToLists";
 import { getUserEntry } from "@/lib/data/library";
 import { getListsForTitle } from "@/lib/data/lists";
+import { getText } from "@/lib/i18n/server";
 import type { MediaType } from "@/lib/tmdb/types";
 import { ReviewForm } from "./ReviewForm";
 import { WatchlistControls } from "./WatchlistControls";
@@ -12,12 +13,13 @@ export async function UserActivityPanel({ mediaType, tmdbId }: { mediaType: Medi
   const user = await getCurrentUser();
 
   if (!user) {
+    const t = await getText();
     return (
       <p className="text-sm text-subtle">
         <AuthLink href="/login" className="text-accent-text underline underline-offset-4 hover:text-accent-strong">
-          Log in
+          {t.logIn}
         </AuthLink>{" "}
-        to add this title to your watchlist and rate it.
+        {t.details.logInRest}
       </p>
     );
   }

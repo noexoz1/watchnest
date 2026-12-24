@@ -25,8 +25,6 @@ const PLATFORMS: Omit<Platform, "logoPath">[] = [
   { id: 1791, slug: "exxen", name: "Exxen", region: "TR" },
 ];
 
-export const REGION_NAMES: Record<string, string> = { TR: "Turkey", US: "the US" };
-
 export type Platform = {
   id: number;
   slug: string;

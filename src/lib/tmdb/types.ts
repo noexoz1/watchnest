@@ -1,12 +1,18 @@
 // Shapes used by the UI. TMDB's raw responses are mapped into these in
 // tmdb.ts so movies and TV series can be rendered by the same components.
 
+import type { Locale } from "@/lib/i18n/config";
+
 export type MediaType = "movie" | "tv";
 
 export type MediaSummary = {
   id: number;
   mediaType: MediaType;
   title: string;
+  /** Language of `title`: titles without a translation keep their English name. */
+  titleLang: Locale;
+  /** Title part of the address, from the English title so it is the same in every language. */
+  slug: string;
   year: string | null;
   posterPath: string | null;
   /** Wide 16:9 image, used by the home page hero. */
@@ -46,7 +52,9 @@ export type WatchProviders = {
 
 export type MediaDetails = MediaSummary & {
   tagline: string | null;
-  genres: string[];
+  genres: Pick<Genre, "name" | "slug">[];
+  /** Language of `overview`; English when there is no translation. */
+  overviewLang: Locale;
   /** Movie runtime in minutes, or episode runtime for TV. */
   runtime: number | null;
   /** TV only. */

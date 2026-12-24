@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { updateProfile } from "@/app/actions/profile";
+import { useText } from "@/components/i18n/LocaleProvider";
 import { AVATAR_COLOR_KEYS, AVATAR_COLORS, type AvatarColor, DISPLAY_NAME_MAX } from "@/lib/profile";
 import { Avatar } from "./Avatar";
 
@@ -17,6 +18,7 @@ export function ProfileForm({
   displayName: string | null;
   color: AvatarColor;
 }) {
+  const t = useText();
   const [state, action, pending] = useActionState(updateProfile, undefined);
   const [name, setName] = useState(displayName ?? "");
   const [picked, setPicked] = useState<AvatarColor>(color);
@@ -46,13 +48,13 @@ export function ProfileForm({
         <Avatar name={shown} color={picked} size="lg" />
         <div className="min-w-0">
           <p className="truncate font-display text-4xl leading-none tracking-wide">{shown}</p>
-          <p className="mt-1 text-sm text-muted">@{username} · this is how others see you next to your reviews</p>
+          <p className="mt-1 text-sm text-muted">@{username} · {t.profileForm.preview}</p>
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="displayName" className="text-sm font-medium">
-          Display name <span className="font-normal text-muted">(optional)</span>
+          {t.profileForm.displayName} <span className="font-normal text-muted">{t.optional}</span>
         </label>
         <input
           id="displayName"
@@ -67,7 +69,7 @@ export function ProfileForm({
           className="rounded-md border border-line-strong bg-surface px-3 py-2 outline-none focus:border-focus focus:ring-2 focus:ring-focus/40"
         />
         <p id="displayName-hint" className="text-xs text-muted">
-          Shown instead of your username. Leave it empty to use @{username}. {name.length}/{DISPLAY_NAME_MAX}
+          {t.profileForm.hint(username)} {name.length}/{DISPLAY_NAME_MAX}
         </p>
         {nameError && (
           <p id="displayName-error" className="text-sm text-danger">
@@ -77,10 +79,10 @@ export function ProfileForm({
       </div>
 
       <fieldset>
-        <legend className="mb-3 text-sm font-medium">Avatar colour</legend>
+        <legend className="mb-3 text-sm font-medium">{t.profileForm.colour}</legend>
         <div className="flex flex-wrap gap-3">
           {AVATAR_COLOR_KEYS.map((key) => (
-            <label key={key} className="cursor-pointer" title={AVATAR_COLORS[key].label}>
+            <label key={key} className="cursor-pointer" title={t.profileForm.colours[key]}>
               <input
                 type="radio"
                 name="avatarColor"
@@ -89,11 +91,11 @@ export function ProfileForm({
                 onChange={() => setPicked(key)}
                 className="peer sr-only"
               />
-              <span className="sr-only">{AVATAR_COLORS[key].label}</span>
+              <span className="sr-only">{t.profileForm.colours[key]}</span>
               {/* The ring marks the chosen colour; the check mark makes it clear without relying on colour alone. */}
               <span
                 aria-hidden
-                className={`flex h-10 w-10 items-center justify-center rounded-full ring-offset-2 ring-offset-background motion-safe:transition peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-focus motion-safe:hover:scale-110 ${AVATAR_COLORS[key].className}`}
+                className={`flex h-10 w-10 items-center justify-center rounded-full ring-offset-2 ring-offset-background motion-safe:transition peer-checked:ring-2 peer-checked:ring-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-focus motion-safe:hover:scale-110 ${AVATAR_COLORS[key]}`}
               >
                 {picked === key ? "✓" : ""}
               </span>
@@ -112,10 +114,10 @@ export function ProfileForm({
           aria-disabled={pending}
           className="rounded-md bg-accent px-5 py-2.5 font-medium text-on-accent hover:bg-accent-hover aria-disabled:opacity-60 motion-safe:transition motion-safe:active:scale-95"
         >
-          {pending ? "Saving…" : "Save profile"}
+          {pending ? t.saving : t.profileForm.save}
         </button>
         <p role="status" className={state?.fieldErrors ? "text-sm text-danger" : "text-sm text-success"}>
-          {pending ? "" : state?.fieldErrors ? "Please fix the field marked above." : (state?.message ?? "")}
+          {pending ? "" : state?.fieldErrors ? t.profileForm.fixField : (state?.message ?? "")}
         </p>
       </div>
     </form>

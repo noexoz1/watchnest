@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { useText } from "@/components/i18n/LocaleProvider";
 
 // A delete button in two steps, because deleting can't be undone: the first
 // click only asks for confirmation. "Cancel" gets focus, so pressing Enter
@@ -12,8 +13,8 @@ export function ConfirmButton({
   label,
   ariaLabel,
   question,
-  confirmLabel = "Yes, delete",
-  pendingLabel = "Deleting…",
+  confirmLabel,
+  pendingLabel,
   className,
 }: {
   action: (formData: FormData) => void | Promise<void>;
@@ -22,10 +23,12 @@ export function ConfirmButton({
   label: string;
   ariaLabel?: string;
   question: string;
+  /** Defaults to "Yes, delete" / "Deleting…". */
   confirmLabel?: string;
   pendingLabel?: string;
   className?: string;
 }) {
+  const t = useText();
   const [confirming, setConfirming] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -67,8 +70,8 @@ export function ConfirmButton({
       ))}
       <ConfirmControls
         question={question}
-        confirmLabel={confirmLabel}
-        pendingLabel={pendingLabel}
+        confirmLabel={confirmLabel ?? t.confirm.yesDelete}
+        pendingLabel={pendingLabel ?? t.confirm.deleting}
         cancelRef={cancelRef}
         onCancel={cancel}
       />
@@ -90,6 +93,7 @@ function ConfirmControls({
   cancelRef: React.RefObject<HTMLButtonElement | null>;
   onCancel: () => void;
 }) {
+  const t = useText();
   const { pending } = useFormStatus();
   return (
     <>
@@ -108,7 +112,7 @@ function ConfirmControls({
         disabled={pending}
         className="rounded-md border border-line-strong px-3 py-1.5 hover:bg-surface-2"
       >
-        Cancel
+        {t.cancel}
       </button>
     </>
   );

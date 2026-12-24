@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Text } from "@/lib/i18n/text";
 
 const titleRef = {
   mediaType: z.enum(["movie", "tv"]),
@@ -10,17 +11,17 @@ export const watchStatusSchema = z.object({
   status: z.enum(["PLANNED", "WATCHED", "REMOVE"]),
 });
 
-export const reviewSchema = z.object({
+export const reviewSchema = ({ validation: t }: Text) => z.object({
   ...titleRef,
   rating: z.coerce
-    .number({ error: "Choose a rating from 1 to 10." })
+    .number({ error: t.rating })
     .int()
-    .min(1, "Choose a rating from 1 to 10.")
-    .max(10, "Choose a rating from 1 to 10."),
+    .min(1, t.rating)
+    .max(10, t.rating),
   text: z
     .string()
     .trim()
-    .max(1000, "Reviews can be at most 1000 characters.")
+    .max(1000, t.reviewLong)
     .optional()
     .transform((t) => t || null),
 });

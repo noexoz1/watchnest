@@ -2,6 +2,7 @@ import "server-only";
 
 import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
+import type { Locale } from "@/lib/i18n/config";
 import type {
   DiscoverSort,
   Genre,
@@ -24,12 +25,14 @@ export const WATCH_REGION = "TR";
 
 class TmdbNotFoundError extends Error {}
 
-async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): Promise<T> {
+const TMDB_LANGUAGE: Record<Locale, string> = { en: "en-US", tr: "tr-TR" };
+
+async function tmdbFetch<T>(path: string, params: Record<string, string> = {}, locale: Locale = "en"): Promise<T> {
   const token = process.env.TMDB_API_KEY;
   if (!token) throw new Error("TMDB_API_KEY is not set");
 
   const url = new URL(API_BASE + path);
-  url.search = new URLSearchParams({ language: "en-US", ...params }).toString();
+  url.search = new URLSearchParams({ language: TMDB_LANGUAGE[locale], ...params }).toString();
 
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
@@ -46,6 +49,9 @@ type RawListItem = {
   media_type?: string;
   title?: string;
   name?: string;
+  original_title?: string;
+  original_name?: string;
+  original_language?: string;
   release_date?: string;
   first_air_date?: string;
   poster_path: string | null;
@@ -63,7 +69,7 @@ type RawPage = {
 
 type RawDetails = RawListItem & {
   tagline?: string;
-  genres: { name: string }[];
+  genres: { id: number; name: string }[];
   runtime?: number | null;
   episode_run_time?: number[];
   number_of_seasons?: number;
@@ -89,16 +95,54 @@ type RawRegionProviders = {
   buy?: RawProvider[];
 };
 
-function toSummary(item: RawListItem, mediaType: MediaType): MediaSummary {
+/** A list page together with its English version (null when the site is in English). */
+type Localized<T> = { raw: T; english: T | null };
+
+// Many titles have no Turkish translation. TMDB then leaves the summary empty
+// and gives the original title, which can be Japanese or Korean. So Turkish
+// pages also load the English version and fill the gaps from it. Both answers
+// are cached together.
+async function localizedFetch<T>(path: string, params: Record<string, string>, locale: Locale): Promise<Localized<T>> {
+  const english = tmdbFetch<T>(path, params);
+  if (locale === "en") return { raw: await english, english: null };
+  const [en, raw] = await Promise.all([english, tmdbFetch<T>(path, params, locale)]);
+  return { raw, english: en };
+}
+
+async function toSummaries({ raw, english }: Localized<RawListItem[]>, typeOf: (item: RawListItem) => MediaType) {
+  if (!english) return raw.map((item) => toSummary(item, typeOf(item)));
+  const key = (item: RawListItem) => `${typeOf(item)}-${item.id}`;
+  const byKey = new Map(english.map((item) => [key(item), item]));
+  return Promise.all(
+    raw.map(async (item) => {
+      // TMDB orders search results a little differently per language, so a few
+      // titles aren't on the English page; those are looked up one by one.
+      const inEnglish =
+        byKey.get(key(item)) ??
+        (await tmdbFetch<RawListItem>(`/${typeOf(item)}/${item.id}`).catch(() => undefined));
+      return toSummary(item, typeOf(item), inEnglish);
+    }),
+  );
+}
+
+// `english`: the same title in English, if the page is in another language.
+function toSummary(item: RawListItem, mediaType: MediaType, english?: RawListItem): MediaSummary {
   const date = item.release_date || item.first_air_date || "";
+  const localTitle = item.title ?? item.name;
+  const englishTitle = (english ?? item).title ?? (english ?? item).name;
+  const untranslated =
+    localTitle === (item.original_title ?? item.original_name) && item.original_language !== "tr";
+  const title = (english && untranslated ? englishTitle : localTitle) ?? "Untitled";
   return {
     id: item.id,
     mediaType,
-    title: item.title ?? item.name ?? "Untitled",
+    title,
+    titleLang: english && !untranslated && title !== englishTitle ? "tr" : "en",
+    slug: slugify(englishTitle ?? title),
     year: date ? date.slice(0, 4) : null,
-    posterPath: item.poster_path,
-    backdropPath: item.backdrop_path ?? null,
-    overview: item.overview ?? "",
+    posterPath: item.poster_path ?? english?.poster_path ?? null,
+    backdropPath: item.backdrop_path ?? english?.backdrop_path ?? null,
+    overview: item.overview || english?.overview || "",
     voteAverage: Math.round((item.vote_average ?? 0) * 10) / 10,
   };
 }
@@ -138,35 +182,39 @@ function isMediaType(value: unknown): value is MediaType {
 
 // --- Public API ---
 
-export async function getTrending(): Promise<MediaSummary[]> {
+// The language is an argument (not read from the route) so that these also work
+// in Server Actions and the sitemap, and so it becomes part of the cache key.
+
+export async function getTrending(locale: Locale): Promise<MediaSummary[]> {
   "use cache";
   cacheLife("hours");
-  const data = await tmdbFetch<RawPage>("/trending/all/week");
-  return data.results
-    .filter((item) => isMediaType(item.media_type))
-    .map((item) => toSummary(item, item.media_type as MediaType));
+  return mixedResults(await localizedFetch<RawPage>("/trending/all/week", {}, locale));
 }
 
-export async function getPopular(mediaType: MediaType): Promise<MediaSummary[]> {
+export async function getPopular(mediaType: MediaType, locale: Locale): Promise<MediaSummary[]> {
   "use cache";
   cacheLife("hours");
-  const data = await tmdbFetch<RawPage>(`/${mediaType}/popular`);
-  return data.results.map((item) => toSummary(item, mediaType));
+  const { raw, english } = await localizedFetch<RawPage>(`/${mediaType}/popular`, {}, locale);
+  return toSummaries({ raw: raw.results, english: english?.results ?? null }, () => mediaType);
 }
 
-export async function searchMedia(query: string, page = 1): Promise<SearchResults> {
+// Lists that mix movies and series also contain people; keep only the titles.
+function mixedResults({ raw, english }: Localized<RawPage>) {
+  const titles = (page: RawPage) => page.results.filter((item) => isMediaType(item.media_type));
+  return toSummaries({ raw: titles(raw), english: english && titles(english) }, (item) => item.media_type as MediaType);
+}
+
+export async function searchMedia(query: string, page: number, locale: Locale): Promise<SearchResults> {
   "use cache";
   cacheLife("hours");
-  const data = await tmdbFetch<RawPage>("/search/multi", {
-    query,
-    page: String(page),
-    include_adult: "false",
-  });
+  const pages = await localizedFetch<RawPage>(
+    "/search/multi",
+    { query, page: String(page), include_adult: "false" },
+    locale,
+  );
+  const data = pages.raw;
   return {
-    // /search/multi also returns people; keep only movies and series.
-    results: data.results
-      .filter((item) => isMediaType(item.media_type))
-      .map((item) => toSummary(item, item.media_type as MediaType)),
+    results: await mixedResults(pages),
     page: data.page,
     totalPages: Math.min(data.total_pages, 500), // TMDB caps paging at 500
     totalResults: data.total_results,
@@ -174,11 +222,17 @@ export async function searchMedia(query: string, page = 1): Promise<SearchResult
 }
 
 /** TMDB's genre list for movies or for series (the two lists differ). */
-export async function getGenres(mediaType: MediaType): Promise<Genre[]> {
+export async function getGenres(mediaType: MediaType, locale: Locale): Promise<Genre[]> {
   "use cache";
   cacheLife("weeks");
-  const data = await tmdbFetch<{ genres: { id: number; name: string }[] }>(`/genre/${mediaType}/list`);
-  return data.genres.map((g) => ({ id: g.id, name: g.name, slug: slugify(g.name) }));
+  type RawGenres = { genres: { id: number; name: string }[] };
+  const { raw, english } = await localizedFetch<RawGenres>(`/genre/${mediaType}/list`, {}, locale);
+  // The address always uses the English name: /tr/discover/movie/comedy.
+  return (english ?? raw).genres.map((g) => ({
+    id: g.id,
+    name: raw.genres.find((local) => local.id === g.id)?.name || g.name,
+    slug: slugify(g.name),
+  }));
 }
 
 // Minimum vote counts keep obscure titles with a handful of 10/10 votes out of
@@ -203,11 +257,12 @@ export async function discoverMedia(
   mediaType: MediaType,
   filter: DiscoverFilter,
   sort: DiscoverSort,
-  page = 1,
+  page: number,
+  locale: Locale,
 ): Promise<SearchResults> {
   "use cache";
   cacheLife("hours");
-  const data = await tmdbFetch<RawPage>(`/discover/${mediaType}`, {
+  const params = {
     include_adult: "false",
     page: String(page),
     ...(filter.genre ? { with_genres: String(filter.genre) } : {}),
@@ -220,9 +275,10 @@ export async function discoverMedia(
         }
       : {}),
     ...SORTS[sort](mediaType, filter),
-  });
+  };
+  const { raw: data, english } = await localizedFetch<RawPage>(`/discover/${mediaType}`, params, locale);
   return {
-    results: data.results.map((item) => toSummary(item, mediaType)),
+    results: await toSummaries({ raw: data.results, english: english?.results ?? null }, () => mediaType),
     page: data.page,
     totalPages: Math.min(data.total_pages, 500), // TMDB caps paging at 500
     totalResults: data.total_results,
@@ -238,15 +294,18 @@ export async function getProviderLogos(): Promise<Record<number, string | null>>
 }
 
 /** Details for one title, or null if TMDB doesn't know the id. */
-export async function findDetails(mediaType: MediaType, id: number): Promise<MediaDetails | null> {
+export async function findDetails(mediaType: MediaType, id: number, locale: Locale): Promise<MediaDetails | null> {
   "use cache";
   cacheLife("days");
   let raw: RawDetails;
+  let english: RawDetails | null;
   try {
-    // One request for everything the details page shows.
-    raw = await tmdbFetch<RawDetails>(`/${mediaType}/${id}`, {
-      append_to_response: "credits,videos,recommendations,watch/providers",
-    });
+    // One request (per language) for everything the details page shows.
+    ({ raw, english } = await localizedFetch<RawDetails>(
+      `/${mediaType}/${id}`,
+      { append_to_response: "credits,videos,recommendations,watch/providers" },
+      locale,
+    ));
   } catch (error) {
     if (error instanceof TmdbNotFoundError) return null;
     throw error;
@@ -257,11 +316,18 @@ export async function findDetails(mediaType: MediaType, id: number): Promise<Med
       ? (raw.credits?.crew ?? []).filter((c) => c.job === "Director").map((c) => c.name)
       : (raw.created_by ?? []).map((c) => c.name);
 
+  const typeOf = (item: RawListItem) => (isMediaType(item.media_type) ? item.media_type : mediaType);
+  const recommendations = (details: RawDetails) =>
+    (details.recommendations?.results ?? []).filter((item) => item.poster_path).slice(0, 18);
+
   return {
-    ...toSummary(raw, mediaType),
-    backdropPath: raw.backdrop_path ?? null,
+    ...toSummary(raw, mediaType, english ?? undefined),
+    overviewLang: english && raw.overview ? locale : "en",
     tagline: raw.tagline || null,
-    genres: raw.genres.map((g) => g.name),
+    genres: raw.genres.map((g) => ({
+      name: g.name,
+      slug: slugify(english?.genres.find((en) => en.id === g.id)?.name ?? g.name),
+    })),
     runtime: raw.runtime ?? raw.episode_run_time?.[0] ?? null,
     seasons: raw.number_of_seasons ?? null,
     status: raw.status,
@@ -273,18 +339,49 @@ export async function findDetails(mediaType: MediaType, id: number): Promise<Med
       profilePath: c.profile_path,
     })),
     releaseDate: raw.release_date || raw.first_air_date || null,
-    trailer: pickTrailer(raw.videos?.results),
-    recommendations: (raw.recommendations?.results ?? [])
-      .filter((item) => item.poster_path)
-      .slice(0, 18)
-      .map((item) => toSummary(item, isMediaType(item.media_type) ? item.media_type : mediaType)),
+    // Few titles have a Turkish trailer.
+    trailer: pickTrailer(raw.videos?.results) ?? pickTrailer(english?.videos?.results),
+    recommendations: await toSummaries(
+      { raw: recommendations(raw), english: english && (english.recommendations?.results ?? []) },
+      typeOf,
+    ),
     watchProviders: toWatchProviders(raw["watch/providers"]?.results[WATCH_REGION]),
   };
 }
 
 /** Details for one title; renders the 404 page if TMDB doesn't know the id. */
-export async function getDetails(mediaType: MediaType, id: number): Promise<MediaDetails> {
-  const details = await findDetails(mediaType, id);
+export async function getDetails(mediaType: MediaType, id: number, locale: Locale): Promise<MediaDetails> {
+  const details = await findDetails(mediaType, id, locale);
   if (!details) notFound();
   return details;
+}
+
+/** Only the name and poster of one title in Turkish; null if it has no Turkish name. */
+async function getTurkishCard(mediaType: MediaType, id: number) {
+  "use cache";
+  cacheLife("weeks");
+  const raw = await tmdbFetch<RawListItem>(`/${mediaType}/${id}`, {}, "tr");
+  const title = raw.title ?? raw.name;
+  const untranslated = title === (raw.original_title ?? raw.original_name) && raw.original_language !== "tr";
+  return title && !untranslated ? { title, posterPath: raw.poster_path } : null;
+}
+
+const CARDS_AT_ONCE = 20; // TMDB allows about 40 requests per second
+
+/**
+ * Titles saved in our database (always in English) in the language of the page.
+ * If TMDB can't be reached, a title simply keeps its English name.
+ */
+export async function localizeSaved(items: MediaSummary[], locale: Locale): Promise<MediaSummary[]> {
+  if (locale === "en") return items;
+  const result: MediaSummary[] = [];
+  for (let i = 0; i < items.length; i += CARDS_AT_ONCE) {
+    const batch = items.slice(i, i + CARDS_AT_ONCE).map(async (item): Promise<MediaSummary> => {
+      const card = await getTurkishCard(item.mediaType, item.id).catch(() => null);
+      if (!card || card.title === item.title) return item;
+      return { ...item, title: card.title, titleLang: "tr", posterPath: card.posterPath ?? item.posterPath };
+    });
+    result.push(...(await Promise.all(batch)));
+  }
+  return result;
 }
