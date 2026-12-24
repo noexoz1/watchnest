@@ -11,17 +11,20 @@ import { useSyncExternalStore } from "react";
 // confirms or corrects it.
 
 export type ListStatus = "PLANNED" | "WATCHED";
+/** The user's own rating and heart for a title. */
+export type Mark = { rating?: number; liked?: true };
 
 type State = {
   /** False until the header has streamed in; buttons wait for it. */
   ready: boolean;
   signedIn: boolean;
   items: Record<string, ListStatus>;
+  marks: Record<string, Mark>;
   /** Short text for the screen-reader live region ("Added Dune…"). */
   announcement: string;
 };
 
-let state: State = { ready: false, signedIn: false, items: {}, announcement: "" };
+let state: State = { ready: false, signedIn: false, items: {}, marks: {}, announcement: "" };
 const listeners = new Set<() => void>();
 
 function emit(next: Partial<State>) {
@@ -31,8 +34,8 @@ function emit(next: Partial<State>) {
 
 export const libraryStore = {
   /** Replace everything with the server's view (on load, after login/logout and after changes). */
-  sync(signedIn: boolean, items: Record<string, ListStatus>) {
-    emit({ ready: true, signedIn, items });
+  sync(signedIn: boolean, items: Record<string, ListStatus>, marks: Record<string, Mark>) {
+    emit({ ready: true, signedIn, items, marks });
   },
   set(key: string, status: ListStatus | null) {
     const items = { ...state.items };
@@ -50,7 +53,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-const serverState: State = { ready: false, signedIn: false, items: {}, announcement: "" };
+const serverState: State = { ready: false, signedIn: false, items: {}, marks: {}, announcement: "" };
 
 export function useLibrary() {
   return useSyncExternalStore(

@@ -202,7 +202,16 @@ function DetailsView({ item, locale, t }: { item: MediaDetails; locale: Locale; 
               </h2>
               {/* Per-user content streams in; the rest of the page stays cached. */}
               <Suspense fallback={<div className="h-10 animate-pulse rounded bg-surface-2" aria-hidden />}>
-                <UserActivityPanel mediaType={item.mediaType} tmdbId={item.id} />
+                <UserActivityPanel
+                  title={{
+                    mediaType: item.mediaType,
+                    tmdbId: item.id,
+                    title: item.title,
+                    titleLang: item.titleLang,
+                    year: item.year,
+                    poster: tmdbImage(item.posterPath, "w185"),
+                  }}
+                />
               </Suspense>
             </section>
           </div>

@@ -3,9 +3,12 @@
 import Image from "next/image";
 import Link from "@/components/i18n/Link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useText } from "@/components/i18n/LocaleProvider";
+import { useLocale, useText } from "@/components/i18n/LocaleProvider";
 import { CheckIcon, EyeIcon, PlusIcon } from "@/components/library/icons";
+import { HeartIcon } from "@/components/library/HeartIcon";
+import { useLibrary } from "@/components/library/library-store";
 import { useQuickAdd } from "@/components/library/useQuickAdd";
+import { formatScore } from "@/lib/i18n/config";
 import type { PreviewData } from "./MediaCard";
 
 const WIDTH = 320; // px, matches w-80
@@ -183,6 +186,7 @@ function PreviewPanel({
             {data.meta}
             {data.rating && <span className="font-medium text-accent-text">★ {data.rating}</span>}
           </p>
+          <PreviewMarks data={data} />
           {data.overview && <p className="mt-2 line-clamp-4 text-sm text-subtle">{data.overview}</p>}
         </div>
       </Link>
@@ -200,6 +204,20 @@ function PreviewPanel({
         </div>
       </div>
     </div>
+  );
+}
+
+// The user's own rating and heart, if any.
+function PreviewMarks({ data }: { data: PreviewData }) {
+  const t = useText();
+  const locale = useLocale();
+  const { rating, liked } = useLibrary().marks[`${data.mediaType}-${data.id}`] ?? {};
+  if (!rating && !liked) return null;
+  return (
+    <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium">
+      {liked && <HeartIcon filled />}
+      {[liked && t.card.liked, rating && t.card.yourRating(formatScore(rating, locale))].filter(Boolean).join(" · ")}
+    </p>
   );
 }
 

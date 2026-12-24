@@ -2,7 +2,6 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { toDbMediaType, WatchStatus } from "@/lib/data/library";
@@ -10,10 +9,12 @@ import { localePath } from "@/lib/i18n/config";
 import { requestLocale, requestText } from "@/lib/i18n/request";
 import { findDetails } from "@/lib/tmdb/tmdb";
 import {
+  likeSchema,
+  ratingSchema,
   reviewSchema,
   titleRefSchema,
   watchStatusSchema,
-  type ReviewFormState,
+  type ReviewResult,
 } from "@/lib/validation/library";
 
 // Each action re-checks the session itself: Server Actions are public HTTP
@@ -84,17 +85,87 @@ export async function quickAdd(input: { mediaType: string; tmdbId: number; add: 
   return { ok: true, status };
 }
 
-export async function saveReview(_prev: ReviewFormState, formData: FormData): Promise<ReviewFormState> {
+// The heart on a details page. The form says which state it wants (instead of
+// "switch it"), so a double click or a repeated request can't end up reversed.
+export async function setLiked(formData: FormData) {
+  const user = await signedInUser();
+  const parsed = likeSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return;
+  const { mediaType, tmdbId, liked } = parsed.data;
+  const key = { userId: user.id, tmdbId, mediaType: toDbMediaType(mediaType) };
+
+  if (liked === "no") {
+    await db.likedTitle.deleteMany({ where: key });
+  } else {
+    const details = await findDetails(mediaType, tmdbId, "en");
+    if (!details) return;
+    await db.likedTitle.upsert({
+      where: { userId_tmdbId_mediaType: key },
+      create: { ...key, title: details.title, posterPath: details.posterPath },
+      update: {},
+    });
+  }
+  refresh();
+}
+
+type Key = { userId: string; tmdbId: number; mediaType: ReturnType<typeof toDbMediaType> };
+type TitleFields = { title: string; posterPath: string | null };
+
+// Rating or reviewing a title means you've seen it, so mark it as watched.
+const markWatched = (key: Key, fields: TitleFields) =>
+  db.watchlistItem.upsert({
+    where: { userId_tmdbId_mediaType: key },
+    create: { ...key, ...fields, status: WatchStatus.WATCHED },
+    update: { status: WatchStatus.WATCHED },
+  });
+
+// The stars on a details page. Changes only the rating, never a written review.
+export async function rateTitle(input: { mediaType: string; tmdbId: number; rating: number | null }): Promise<boolean> {
+  const user = await signedInUser();
+  const parsed = ratingSchema.safeParse(input);
+  if (!parsed.success) return false;
+  const { mediaType, tmdbId, rating } = parsed.data;
+  const key = { userId: user.id, tmdbId, mediaType: toDbMediaType(mediaType) };
+
+  if (rating === null) {
+    // A review with a text stays, without its rating; without one nothing is left to keep.
+    await db.$transaction([
+      db.review.deleteMany({ where: { ...key, text: null } }),
+      db.review.updateMany({ where: key, data: { rating: null } }),
+    ]);
+  } else {
+    const details = await findDetails(mediaType, tmdbId, "en");
+    if (!details) return false;
+    const fields = { title: details.title, posterPath: details.posterPath };
+    await db.$transaction([
+      db.review.upsert({
+        where: { userId_tmdbId_mediaType: key },
+        create: { ...key, ...fields, rating },
+        update: { ...fields, rating },
+      }),
+      markWatched(key, fields),
+    ]);
+  }
+  refresh();
+  return true;
+}
+
+// The review window: text, stars and heart are saved together.
+export async function saveReview(input: {
+  mediaType: string;
+  tmdbId: number;
+  rating: number | null;
+  text: string;
+  liked: boolean;
+}): Promise<ReviewResult> {
   const user = await signedInUser();
   const t = await requestText();
-  const parsed = reviewSchema(t).safeParse(Object.fromEntries(formData));
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
-  }
-  const { mediaType, tmdbId, rating, text } = parsed.data;
+  const parsed = reviewSchema(t).safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+  const { mediaType, tmdbId, rating, text, liked } = parsed.data;
 
   const details = await findDetails(mediaType, tmdbId, "en");
-  if (!details) return { message: t.messages.titleNotFound };
+  if (!details) return { ok: false, message: t.messages.titleNotFound };
 
   const key = { userId: user.id, tmdbId, mediaType: toDbMediaType(mediaType) };
   const fields = { title: details.title, posterPath: details.posterPath };
@@ -105,12 +176,10 @@ export async function saveReview(_prev: ReviewFormState, formData: FormData): Pr
       create: { ...key, ...fields, rating, text },
       update: { ...fields, rating, text },
     }),
-    // Rating a title means you've seen it, so mark it as watched.
-    db.watchlistItem.upsert({
-      where: { userId_tmdbId_mediaType: key },
-      create: { ...key, ...fields, status: WatchStatus.WATCHED },
-      update: { status: WatchStatus.WATCHED },
-    }),
+    markWatched(key, fields),
+    liked
+      ? db.likedTitle.upsert({ where: { userId_tmdbId_mediaType: key }, create: { ...key, ...fields }, update: {} })
+      : db.likedTitle.deleteMany({ where: key }),
   ]);
   refresh();
   return { ok: true, message: t.messages.reviewSaved };

@@ -53,6 +53,11 @@ body {
   color: var(--foreground);
 }
 
+/* The page behind the review window stays where it is while writing. */
+html:has(dialog[data-composer][open]) {
+  overflow: hidden;
+}
+
 /* --- Motion -----------------------------------------------------------
  * Entrance and intro animations are plain CSS: they start with the first
  * paint, without waiting for JavaScript, and `motion-safe:` / the

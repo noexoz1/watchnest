@@ -46,6 +46,7 @@ model User {
   reviews   Review[]
   lists     List[]
   photo     ProfilePhoto?
+  likes     LikedTitle[]
 }
 
 // A user's profile picture: a small WebP made by our own server from the
@@ -91,13 +92,31 @@ model WatchlistItem {
   @@unique([userId, tmdbId, mediaType])
 }
 
-// One review per user per title; rating is 1-10 (validated in the app).
+// Titles the user liked (the heart). Independent of the watchlist and reviews:
+// someone can like a title without having rated it, or rate it without liking it.
+model LikedTitle {
+  id         String    @id @default(cuid())
+  userId     String
+  tmdbId     Int
+  mediaType  MediaType
+  // Copied from TMDB when liked, like WatchlistItem.
+  title      String
+  posterPath String?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tmdbId, mediaType])
+}
+
+// One review per user per title: a text, a rating, or both (never neither).
+// The rating is 0.5-10 in half steps (validated in the app).
 model Review {
   id         String    @id @default(cuid())
   userId     String
   tmdbId     Int
   mediaType  MediaType
-  rating     Int
+  rating     Float?
   text       String?
   // Copied from TMDB when saved, so profile pages can list reviews without API calls.
   title      String    @default("")

@@ -4,12 +4,15 @@ import { AddToLists } from "@/components/lists/AddToLists";
 import { getUserEntry } from "@/lib/data/library";
 import { getListsForTitle } from "@/lib/data/lists";
 import { getText } from "@/lib/i18n/server";
-import type { MediaType } from "@/lib/tmdb/types";
-import { ReviewForm } from "./ReviewForm";
+import { shownName } from "@/lib/profile";
+import { LikeButton } from "./LikeButton";
+import { RatingControl } from "./RatingControl";
+import { ReviewComposer, type ComposerTitle } from "./ReviewComposer";
 import { WatchlistControls } from "./WatchlistControls";
 
 // Reads the session, so it must be rendered inside <Suspense>.
-export async function UserActivityPanel({ mediaType, tmdbId }: { mediaType: MediaType; tmdbId: number }) {
+export async function UserActivityPanel({ title }: { title: ComposerTitle }) {
+  const { mediaType, tmdbId } = title;
   const user = await getCurrentUser();
 
   if (!user) {
@@ -31,14 +34,16 @@ export async function UserActivityPanel({ mediaType, tmdbId }: { mediaType: Medi
 
   return (
     <div className="flex flex-col gap-6">
-      <WatchlistControls mediaType={mediaType} tmdbId={tmdbId} status={entry.status} />
+      <div className="flex flex-wrap gap-2">
+        <WatchlistControls mediaType={mediaType} tmdbId={tmdbId} status={entry.status} />
+        <LikeButton mediaType={mediaType} tmdbId={tmdbId} liked={entry.liked} />
+      </div>
       <AddToLists mediaType={mediaType} tmdbId={tmdbId} lists={lists} />
-      {/* The key resets the form after the saved review changes or is deleted. */}
-      <ReviewForm
-        key={entry.review ? `${entry.review.rating}:${entry.review.text}` : "new"}
-        mediaType={mediaType}
-        tmdbId={tmdbId}
-        existing={entry.review}
+      <RatingControl mediaType={mediaType} tmdbId={tmdbId} rating={entry.review?.rating ?? null} />
+      <ReviewComposer
+        title={title}
+        author={{ name: shownName(user), color: user.avatarColor, photo: user.photo }}
+        saved={{ text: entry.review?.text ?? "", rating: entry.review?.rating ?? null, liked: entry.liked }}
       />
     </div>
   );

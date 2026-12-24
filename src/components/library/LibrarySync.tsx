@@ -1,16 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import { libraryStore, useLibrary, type ListStatus } from "./library-store";
+import { libraryStore, useLibrary, type ListStatus, type Mark } from "./library-store";
 
 // Rendered by the header's user menu, which the server re-renders after login,
-// logout and every list change, so the quick-add buttons always get the
-// current list. Also holds the one live region that tells screen-reader users
+// logout and every change, so the posters and quick-add buttons always get the
+// current list, ratings and likes. Also holds the one live region that tells screen-reader users
 // what a quick-add click did.
-export function LibrarySync({ signedIn, items }: { signedIn: boolean; items: Record<string, ListStatus> }) {
+export function LibrarySync({
+  signedIn,
+  items,
+  marks,
+}: {
+  signedIn: boolean;
+  items: Record<string, ListStatus>;
+  marks: Record<string, Mark>;
+}) {
   useEffect(() => {
-    libraryStore.sync(signedIn, items);
-  }, [signedIn, items]);
+    libraryStore.sync(signedIn, items, marks);
+  }, [signedIn, items, marks]);
 
   const { announcement } = useLibrary();
   return (

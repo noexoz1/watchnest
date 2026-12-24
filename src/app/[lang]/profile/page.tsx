@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { MediaGrid, MediaGridSkeleton } from "@/components/media/MediaRow";
 import { isAdmin, requireUser } from "@/lib/auth/session";
 import { getProfileData, savedToSummary } from "@/lib/data/library";
-import { formatRating } from "@/lib/i18n/config";
+import { formatRating, formatScore } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
 import { localizeSaved } from "@/lib/tmdb/tmdb";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
@@ -42,8 +42,8 @@ async function ProfileContent() {
   const [locale, t] = await Promise.all([getLocale(), getText()]);
   const data = await getProfileData(user.id);
   const { reviews, stats } = data;
-  const [planned, watched, reviewed] = await Promise.all(
-    [data.planned, data.watched, reviews].map((items) => localizeSaved(items.map(savedToSummary), locale)),
+  const [planned, watched, liked, reviewed] = await Promise.all(
+    [data.planned, data.watched, data.liked, reviews].map((items) => localizeSaved(items.map(savedToSummary), locale)),
   );
 
   const statCards = [
@@ -113,6 +113,14 @@ async function ProfileContent() {
         )}
       </ProfileSection>
 
+      <ProfileSection title={t.profile.liked} count={liked.length}>
+        {liked.length ? (
+          <MediaGrid items={liked} />
+        ) : (
+          <EmptyState text={t.profile.noLiked} />
+        )}
+      </ProfileSection>
+
       <ProfileSection title={t.profile.reviews} count={reviews.length}>
         {reviews.length ? (
           <ul className="flex flex-col gap-3">
@@ -137,7 +145,9 @@ async function ProfileContent() {
                     <Link href={href} className="font-medium hover:text-accent-text">
                       {title.title || t.untitled}
                     </Link>
-                    <p className="text-sm font-semibold text-accent-text">★ {review.rating}/10</p>
+                    {review.rating !== null && (
+                      <p className="text-sm font-semibold text-accent-text">★ {formatScore(review.rating, locale)}/10</p>
+                    )}
                     {review.text && (
                       <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-subtle">{review.text}</p>
                     )}

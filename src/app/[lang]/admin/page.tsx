@@ -6,7 +6,7 @@ import { PageTransition } from "@/components/motion/PageTransition";
 import { requireAdmin } from "@/lib/auth/session";
 import { getAdminOverview } from "@/lib/data/admin";
 import { fromDbMediaType } from "@/lib/data/library";
-import { formatDate, formatRating, type Locale } from "@/lib/i18n/config";
+import { formatDate, formatRating, formatScore, type Locale } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
 import { shownName } from "@/lib/profile";
 import { mediaPath } from "@/lib/tmdb/urls";
@@ -148,10 +148,12 @@ async function AdminContent() {
                     >
                       {review.title || t.untitled}
                     </Link>
-                    <span className="text-sm">
-                      <span className="font-semibold text-accent-text">{review.rating}</span>
-                      <span className="text-muted">/10</span>
-                    </span>
+                    {review.rating !== null && (
+                      <span className="text-sm">
+                        <span className="font-semibold text-accent-text">{formatScore(review.rating, locale)}</span>
+                        <span className="text-muted">/10</span>
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-muted">
                     {author} (@{review.user.username}) · <FormattedDate date={review.createdAt} locale={locale} />

@@ -53,6 +53,11 @@ export function formatRating(value: number, locale: Locale) {
   return value.toLocaleString(INTL_LOCALE[locale], { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
+/** A user's own rating: "8" or "7.5" ("7,5" in Turkish). */
+export function formatScore(value: number, locale: Locale) {
+  return value.toLocaleString(INTL_LOCALE[locale], { maximumFractionDigits: 1 });
+}
+
 export function formatDate(date: Date, locale: Locale, month: "long" | "short" = "long") {
   return date.toLocaleDateString(INTL_LOCALE[locale], { day: "numeric", month, year: "numeric", timeZone: "UTC" });
 }

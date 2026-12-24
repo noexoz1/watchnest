@@ -11,27 +11,33 @@ export const watchStatusSchema = z.object({
   status: z.enum(["PLANNED", "WATCHED", "REMOVE"]),
 });
 
-export const reviewSchema = ({ validation: t }: Text) => z.object({
+export const likeSchema = z.object({
   ...titleRef,
-  rating: z.coerce
-    .number({ error: t.rating })
-    .int()
-    .min(1, t.rating)
-    .max(10, t.rating),
-  text: z
-    .string()
-    .trim()
-    .max(1000, t.reviewLong)
-    .optional()
-    .transform((t) => t || null),
+  liked: z.enum(["yes", "no"]),
 });
+
+export const REVIEW_MAX = 1000;
+
+// Half steps from 0.5 to 10; null = no rating.
+const rating = z.number().min(0.5).max(10).multipleOf(0.5).nullable();
+
+export const ratingSchema = z.object({ ...titleRef, rating });
+
+// A review needs a text or a rating; the heart alone isn't a review.
+export const reviewSchema = ({ validation: t }: Text) =>
+  z
+    .object({
+      ...titleRef,
+      rating,
+      text: z
+        .string()
+        .trim()
+        .max(REVIEW_MAX, t.reviewLong(REVIEW_MAX))
+        .transform((text) => text || null),
+      liked: z.boolean(),
+    })
+    .refine((review) => review.text !== null || review.rating !== null, t.reviewEmpty);
 
 export const titleRefSchema = z.object(titleRef);
 
-export type ReviewFormState =
-  | {
-      ok?: boolean;
-      message?: string;
-      fieldErrors?: Partial<Record<"rating" | "text", string[]>>;
-    }
-  | undefined;
+export type ReviewResult = { ok: boolean; message: string };
