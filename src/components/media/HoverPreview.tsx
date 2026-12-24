@@ -19,7 +19,7 @@ const MARGIN = 12; // px kept free at the edges of the window
 type Open = { data: PreviewData; rect: DOMRect };
 
 // When the mouse rests on a poster card, a larger card grows out of it with the
-// backdrop, rating, summary, an add-to-watchlist button and a details link.
+// backdrop, summary, an add-to-watchlist button and a details link.
 // This is the only quick-add control: an earlier "+" on the card itself got
 // covered by the preview just as the user reached for it.
 //
@@ -182,10 +182,7 @@ function PreviewPanel({
           <p lang={data.titleLang} className="font-display text-3xl leading-none tracking-wide group-hover/preview:text-accent-text">
             {data.title}
           </p>
-          <p className="mt-1.5 flex items-center gap-2 text-xs text-muted">
-            {data.meta}
-            {data.rating && <span className="font-medium text-accent-text">★ {data.rating}</span>}
-          </p>
+          <p className="mt-1.5 text-xs text-muted">{data.meta}</p>
           <PreviewMarks data={data} />
           {data.overview && <p className="mt-2 line-clamp-4 text-sm text-subtle">{data.overview}</p>}
         </div>

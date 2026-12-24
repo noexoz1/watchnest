@@ -6,7 +6,7 @@ import { Suspense, ViewTransition } from "react";
 import { TitleReviews } from "@/components/library/TitleReviews";
 import { UserActivityPanel } from "@/components/library/UserActivityPanel";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { formatDate, formatRating, localePath, pageAlternates, type Locale } from "@/lib/i18n/config";
+import { formatDate, localePath, pageAlternates, type Locale } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
 import type { Text } from "@/lib/i18n/text";
 import { absoluteUrl } from "@/lib/site";
@@ -14,6 +14,7 @@ import { getDetails } from "@/lib/tmdb/tmdb";
 import type { MediaDetails, MediaType } from "@/lib/tmdb/types";
 import { mediaPath, parseMediaId, tmdbImage } from "@/lib/tmdb/urls";
 import { MediaRow } from "./MediaRow";
+import { BANNER_SIZE, TitleBanner } from "./TitleBanner";
 import { TitleStats } from "./TitleStats";
 import { TrailerButton } from "./TrailerButton";
 import { WhereToWatch } from "./WhereToWatch";
@@ -84,7 +85,6 @@ async function DetailsContent({ mediaType, params }: { mediaType: MediaType; par
 }
 
 function DetailsView({ item, locale, t }: { item: MediaDetails; locale: Locale; t: Text }) {
-  const backdrop = tmdbImage(item.backdropPath, "w1280");
   const poster = tmdbImage(item.posterPath, "w500");
   const facts = [
     t[item.mediaType],
@@ -96,17 +96,16 @@ function DetailsView({ item, locale, t }: { item: MediaDetails; locale: Locale; 
   return (
     <article>
       <JsonLd data={structuredData(item, locale)} />
-      <div className="relative">
-        {backdrop && (
-          <div className="absolute inset-0 -z-10 h-80 overflow-hidden sm:h-[28rem]">
-            {/* Preloaded as well as the poster: on phones this wide, faded image is the
-                largest thing on screen, so it counts as the page's main paint (LCP). */}
-            <Image src={backdrop} alt="" fill preload sizes="100vw" className="object-cover opacity-30" />
-            <div className="absolute inset-0 bg-gradient-to-b from-background/40 via-background/70 to-background" />
-          </div>
-        )}
+      {/* overflow-x-clip: the banner's blurred sides may reach past a narrow window. */}
+      <div className="overflow-x-clip">
+        {item.backdropPath && <TitleBanner path={item.backdropPath} />}
 
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pb-10 pt-10 sm:flex-row sm:pt-16">
+        {/* With a banner, the poster overlaps its lower edge and the text starts below it. */}
+        <div
+          className={`relative mx-auto flex max-w-6xl flex-col gap-8 px-4 pb-10 sm:flex-row ${
+            item.backdropPath ? "-mt-16 sm:-mt-44" : "pt-10 sm:pt-16"
+          }`}
+        >
           {/* sm:self-start: in the side-by-side layout a flex item stretches to the
               row's height by default. Signed-in users get a taller column (rating +
               review form), which stretched the poster into a tall, blurry crop. */}
@@ -130,7 +129,7 @@ function DetailsView({ item, locale, t }: { item: MediaDetails; locale: Locale; 
             </Suspense>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className={`flex min-w-0 flex-col gap-4 ${item.backdropPath ? "sm:pt-44" : ""}`}>
             <div>
               <h1 lang={item.titleLang} className="font-display text-5xl leading-none tracking-wide sm:text-6xl">
                 {item.title}
@@ -152,13 +151,6 @@ function DetailsView({ item, locale, t }: { item: MediaDetails; locale: Locale; 
                   </li>
                 ))}
               </ul>
-            )}
-
-            {item.voteAverage > 0 && (
-              <p className="text-lg">
-                <span className="font-semibold text-accent-text">★ {formatRating(item.voteAverage, locale)}</span>
-                <span className="text-sm text-muted"> {t.details.onTmdb}</span>
-              </p>
             )}
 
             {item.tagline && <p className="italic text-subtle">“{item.tagline}”</p>}
@@ -306,15 +298,15 @@ function DetailsSkeleton() {
     // min-h-svh keeps the footer below the fold until the real content arrives,
     // so the page doesn't jump (layout shift / CLS).
     // skeleton-delay: invisible for the first moment, so a quick load shows no grey boxes at all.
-    <div
-      aria-hidden
-      className="skeleton-delay mx-auto flex min-h-svh max-w-6xl flex-col gap-8 px-4 pt-10 sm:flex-row sm:pt-16"
-    >
-      <div className="mx-auto aspect-[2/3] w-48 animate-pulse rounded-lg bg-surface-2 sm:mx-0 sm:w-64" />
-      <div className="flex flex-1 flex-col gap-4">
-        <div className="h-9 w-2/3 animate-pulse rounded bg-surface-2" />
-        <div className="h-4 w-1/3 animate-pulse rounded bg-surface-2" />
-        <div className="h-24 w-full max-w-3xl animate-pulse rounded bg-surface-2" />
+    <div aria-hidden className="skeleton-delay min-h-svh">
+      <div className={`banner mx-auto animate-pulse bg-surface-2 ${BANNER_SIZE}`} />
+      <div className="relative mx-auto -mt-16 flex max-w-6xl flex-col gap-8 px-4 sm:-mt-44 sm:flex-row">
+        <div className="mx-auto aspect-[2/3] w-48 animate-pulse rounded-lg bg-surface-2 sm:mx-0 sm:w-64" />
+        <div className="flex flex-1 flex-col gap-4 sm:pt-44">
+          <div className="h-9 w-2/3 animate-pulse rounded bg-surface-2" />
+          <div className="h-4 w-1/3 animate-pulse rounded bg-surface-2" />
+          <div className="h-24 w-full max-w-3xl animate-pulse rounded bg-surface-2" />
+        </div>
       </div>
     </div>
   );

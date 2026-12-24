@@ -49,7 +49,6 @@ export function LibraryBadge({ mediaType, tmdbId }: { mediaType: MediaType; tmdb
               <HeartIcon filled />
             </Mark>
           )}
-          {/* White, so it isn't taken for the public score in the other corner. */}
           {rating && (
             <Mark label={t.card.yourRating(formatScore(rating, locale))} className="text-xs font-bold leading-4 text-white">
               <span aria-hidden>{formatScore(rating, locale)}</span>

@@ -55,6 +55,8 @@ const nextConfig: NextConfig = {
   images: {
     // Posters and photos come from TMDB's image CDN; allow only that path.
     remotePatterns: [new URL("https://image.tmdb.org/t/p/**")],
+    // The defaults plus 2560, so sharp (2x) laptop screens don't have to load 3840.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 2560, 3840],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

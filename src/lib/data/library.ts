@@ -38,7 +38,6 @@ export function savedToSummary(item: {
     backdropPath: null,
     year: null,
     overview: "",
-    voteAverage: 0,
   };
 }
 

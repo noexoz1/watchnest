@@ -54,7 +54,6 @@ type RawListItem = {
   poster_path: string | null;
   backdrop_path?: string | null;
   overview?: string;
-  vote_average?: number;
 };
 
 type RawPage = {
@@ -141,7 +140,6 @@ function toSummary(item: RawListItem, mediaType: MediaType, english?: RawListIte
     posterPath: item.poster_path ?? english?.poster_path ?? null,
     backdropPath: item.backdrop_path ?? english?.backdrop_path ?? null,
     overview: item.overview || english?.overview || "",
-    voteAverage: Math.round((item.vote_average ?? 0) * 10) / 10,
   };
 }
 

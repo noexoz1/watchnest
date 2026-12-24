@@ -101,7 +101,6 @@ export const pagesTr: typeof pagesEn = {
     seasons: (count) => `${count} sezon`,
     runtime: (h, m) => (h ? `${h} sa ${m} dk` : `${m} dk`),
     genres: "Türler",
-    onTmdb: "/ 10 TMDB puanı",
     overview: "Özet",
     noOverview: "Özet bulunmuyor.",
     creator: { movie: "Yönetmen", tv: "Yaratıcı" },

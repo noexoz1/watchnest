@@ -456,3 +456,17 @@ html[data-intro="welcome"] {
 .font-display:lang(tr) {
   text-transform: uppercase;
 }
+
+/* Banner on a title's page (TitleBanner): fades out at the bottom, where the
+   poster overlaps it, and from tablet size up also into its blurred copy at the sides. */
+.banner {
+  mask-image: linear-gradient(to bottom, black 55%, transparent);
+}
+@media (min-width: 640px) {
+  .banner-sharp {
+    mask-image: linear-gradient(to right, transparent, black 16%, black 84%, transparent);
+  }
+  .banner-glow {
+    mask-image: linear-gradient(to right, transparent, black 30%, black 70%, transparent);
+  }
+}

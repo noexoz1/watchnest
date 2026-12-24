@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "@/components/i18n/Link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth/session";
-import { formatRating } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
 import { getTrending } from "@/lib/tmdb/tmdb";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
@@ -19,11 +18,7 @@ export async function FeaturedHero() {
 
   const backdrop = tmdbImage(item.backdropPath, "w1280")!;
   const href = mediaPath(item.mediaType, item.id, item.slug);
-  const facts = [
-    t[item.mediaType],
-    item.year,
-    item.voteAverage > 0 ? `★ ${formatRating(item.voteAverage, locale)}` : null,
-  ].filter(Boolean);
+  const facts = [t[item.mediaType], item.year].filter(Boolean);
 
   return (
     <section

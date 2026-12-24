@@ -18,7 +18,6 @@ export type MediaSummary = {
   /** Wide 16:9 image, used by the home page hero. */
   backdropPath: string | null;
   overview: string;
-  voteAverage: number;
 };
 
 export type CastMember = {

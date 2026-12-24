@@ -104,7 +104,6 @@ export const pagesEn = {
     seasons: (count: number) => `${count} ${plural(count, "season", "seasons")}`,
     runtime: (h: number, m: number) => (h ? `${h}h ${m}m` : `${m}m`),
     genres: "Genres",
-    onTmdb: "/ 10 on TMDB",
     overview: "Overview",
     noOverview: "No overview available.",
     creator: { movie: "Director", tv: "Created by" } as Record<MediaType, string>,

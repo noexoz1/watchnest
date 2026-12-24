@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { LibraryBadge } from "@/components/library/LibraryBadge";
 import { IntentLink } from "./IntentLink";
-import { formatRating, type Locale } from "@/lib/i18n/config";
+import type { Locale } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
 import type { Text } from "@/lib/i18n/text";
 import type { MediaSummary, MediaType } from "@/lib/tmdb/types";
@@ -24,6 +24,7 @@ export async function MediaCard({
   const [locale, t] = await Promise.all([getLocale(), getText()]);
   const poster = tmdbImage(item.posterPath, "w342");
 
+  // No TMDB score, here or on the title's page: people should make up their own mind.
   // `group/card` is the hover area; `group` (the link) handles keyboard focus.
   // Adding to the watchlist happens in the hover preview (data-preview) or on
   // the details page; the card itself only shows whether the title is on your list.
@@ -51,12 +52,6 @@ export async function MediaCard({
           ) : (
             <div className="flex h-full items-center justify-center p-2 text-center text-sm text-muted">{t.noPoster}</div>
           )}
-          {item.voteAverage > 0 && (
-            // A dark label, readable on any poster.
-            <span className="absolute left-2 top-2 rounded bg-zinc-950/80 px-1.5 py-0.5 text-xs font-medium text-amber-400">
-              ★ {formatRating(item.voteAverage, locale)}
-            </span>
-          )}
           <LibraryBadge mediaType={item.mediaType} tmdbId={item.id} />
         </div>
         <div>
@@ -83,8 +78,6 @@ export type PreviewData = {
   title: string;
   titleLang: Locale;
   meta: string;
-  /** "7.9" as written in the page's language, or null without votes. */
-  rating: string | null;
   overview: string;
   backdrop: string | null;
   href: string;
@@ -98,7 +91,6 @@ function previewData(item: MediaSummary, locale: Locale, t: Text) {
     title: item.title,
     titleLang: item.titleLang,
     meta: [t[item.mediaType], item.year].filter(Boolean).join(" · "),
-    rating: item.voteAverage > 0 ? formatRating(item.voteAverage, locale) : null,
     overview,
     backdrop: tmdbImage(item.backdropPath ?? item.posterPath, item.backdropPath ? "w780" : "w342"),
     href: mediaPath(item.mediaType, item.id, item.slug),
