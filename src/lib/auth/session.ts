@@ -15,8 +15,12 @@ const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 
 export type CurrentUser = {
   id: string;
+  email: string;
+  /** PENDING until they have entered the code from the email on /verify. */
+  emailStatus: "OLD" | "PENDING" | "VERIFIED";
   username: string;
-  displayName: string | null;
+  /** False until they have picked a nick on /welcome. */
+  nickChosen: boolean;
   avatarColor: string;
   photo: { id: string } | null;
   role: "USER" | "ADMIN";
@@ -70,8 +74,10 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       user: {
         select: {
           id: true,
+          email: true,
+          emailStatus: true,
           username: true,
-          displayName: true,
+          nickChosen: true,
           avatarColor: true,
           photo: { select: { id: true } },
           role: true,
@@ -89,17 +95,30 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return session.user;
 });
 
-// For pages and actions that need a signed-in user. `returnTo` is the page
-// to come back to after logging in (the profile if left out).
+/** What a new user still has to do before using the account, or null. */
+export function setupPage(user: CurrentUser): "/verify" | "/welcome" | null {
+  if (user.emailStatus === "PENDING") return "/verify";
+  return user.nickChosen ? null : "/welcome";
+}
+
+/** Sends users who haven't finished signing up to the step they are at. */
+export async function finishSetup(user: CurrentUser, returnTo: string | null = null) {
+  const page = setupPage(user);
+  if (page) redirect(localePath(authHref(page, returnTo), await requestLocale()));
+}
+
+// For pages and actions that need a signed-in user with a checked email and a nick. `returnTo` is
+// the page to come back to after logging in (the profile if left out).
 export async function requireUser(returnTo: string | null = null): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect(localePath(authHref("/login", returnTo), await requestLocale()));
+  await finishSetup(user, returnTo);
   return user;
 }
 
 /** True if the user may use the admin pages and actions. */
 export function isAdmin(user: CurrentUser | null): user is CurrentUser {
-  return user?.role === "ADMIN";
+  return user?.role === "ADMIN" && !setupPage(user);
 }
 
 // For admin pages. Anyone else gets the normal 404 page, so the admin area

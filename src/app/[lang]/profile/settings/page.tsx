@@ -34,7 +34,6 @@ async function Settings() {
   return (
     <ProfileForm
       username={user.username}
-      displayName={user.displayName}
       color={avatarColor(user.avatarColor)}
       photo={user.photo}
     />

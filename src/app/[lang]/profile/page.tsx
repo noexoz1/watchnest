@@ -7,11 +7,11 @@ import { isAdmin, requireUser } from "@/lib/auth/session";
 import { getProfileData, savedToSummary } from "@/lib/data/library";
 import { formatRating, formatScore } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
+import { maskProfanity } from "@/lib/moderation/profanity";
 import { localizeSaved } from "@/lib/tmdb/tmdb";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
 import { PageTransition } from "@/components/motion/PageTransition";
 import { Avatar } from "@/components/profile/Avatar";
-import { shownName } from "@/lib/profile";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getText()).profile.title, robots: { index: false } };
@@ -57,10 +57,9 @@ async function ProfileContent() {
     <div className="flex flex-col gap-12">
       <header>
         <div className="flex flex-wrap items-center gap-5">
-          <Avatar name={shownName(user)} color={user.avatarColor} photo={user.photo} size="lg" />
+          <Avatar name={user.username} color={user.avatarColor} photo={user.photo} size="lg" />
           <div className="min-w-0 flex-1">
-            <h1 className="break-words font-display text-5xl leading-none tracking-wide">{t.profile.hi(shownName(user))}</h1>
-            <p className="mt-1 text-sm text-muted">@{user.username}</p>
+            <h1 className="break-words font-display text-5xl leading-none tracking-wide">{t.profile.hi(user.username)}</h1>
           </div>
           {/* On phones the buttons get their own row, so long names have room. */}
           <div className="flex w-full flex-wrap gap-3 sm:w-auto">
@@ -149,7 +148,7 @@ async function ProfileContent() {
                       <p className="text-sm font-semibold text-accent-text">★ {formatScore(review.rating, locale)}/10</p>
                     )}
                     {review.text && (
-                      <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-subtle">{review.text}</p>
+                      <p className="mt-1 line-clamp-3 whitespace-pre-line text-sm text-subtle">{maskProfanity(review.text)}</p>
                     )}
                   </div>
                 </li>

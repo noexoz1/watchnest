@@ -4,7 +4,6 @@ import { AddToLists } from "@/components/lists/AddToLists";
 import { getUserEntry } from "@/lib/data/library";
 import { getListsForTitle } from "@/lib/data/lists";
 import { getText } from "@/lib/i18n/server";
-import { shownName } from "@/lib/profile";
 import { LikeButton } from "./LikeButton";
 import { RatingControl } from "./RatingControl";
 import { ReviewComposer, type ComposerTitle } from "./ReviewComposer";
@@ -42,7 +41,7 @@ export async function UserActivityPanel({ title }: { title: ComposerTitle }) {
       <RatingControl mediaType={mediaType} tmdbId={tmdbId} rating={entry.review?.rating ?? null} />
       <ReviewComposer
         title={title}
-        author={{ name: shownName(user), color: user.avatarColor, photo: user.photo }}
+        author={{ name: user.username, color: user.avatarColor, photo: user.photo }}
         saved={{ text: entry.review?.text ?? "", rating: entry.review?.rating ?? null, liked: entry.liked }}
       />
     </div>

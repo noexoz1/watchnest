@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthLink } from "@/components/auth/AuthLink";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { RedirectIfSignedIn } from "@/components/auth/RedirectIfSignedIn";
 import { RegisterForm } from "@/components/auth/RegisterForm";
-import { PageTransition } from "@/components/motion/PageTransition";
 import { getText } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -13,28 +13,22 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RegisterPage({ searchParams }: PageProps<"/[lang]/register">) {
   const t = await getText();
   return (
-    <PageTransition>
-      <div className="mx-auto w-full max-w-sm px-4 py-16">
-        <Suspense fallback={null}>
-          <RedirectIfSignedIn searchParams={searchParams} />
+    <AuthShell step={t.register.step(1)} heading={t.register.heading} text={t.register.text}>
+      <Suspense fallback={null}>
+        <RedirectIfSignedIn searchParams={searchParams} />
+      </Suspense>
+      <RegisterForm />
+      <p className="mt-8 text-sm text-muted">
+        {t.register.haveAccount}{" "}
+        <Suspense fallback={<span>{t.logIn}</span>}>
+          <AuthLink
+            href="/login"
+            className="text-accent-text underline underline-offset-4 hover:text-accent-strong"
+          >
+            {t.logIn}
+          </AuthLink>
         </Suspense>
-        <h1 className="mb-2 text-2xl font-semibold">{t.register.heading}</h1>
-        <p className="mb-8 text-sm text-muted">
-          {t.register.text}
-        </p>
-        <RegisterForm />
-        <p className="mt-6 text-sm text-muted">
-          {t.register.haveAccount}{" "}
-          <Suspense fallback={<span>{t.logIn}</span>}>
-            <AuthLink
-              href="/login"
-              className="text-accent-text underline underline-offset-4 hover:text-accent-strong"
-            >
-              {t.logIn}
-            </AuthLink>
-          </Suspense>
-        </p>
-      </div>
-    </PageTransition>
+      </p>
+    </AuthShell>
   );
 }

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { safeNextPath } from "@/lib/auth/next-path";
-import { getCurrentUser } from "@/lib/auth/session";
+import { authHref, safeNextPath } from "@/lib/auth/next-path";
+import { getCurrentUser, setupPage } from "@/lib/auth/session";
 import { localePath } from "@/lib/i18n/config";
 import { getLocale } from "@/lib/i18n/server";
 
@@ -13,6 +13,8 @@ export async function RedirectIfSignedIn({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [user, { next }] = await Promise.all([getCurrentUser(), searchParams]);
-  if (user) redirect(localePath(safeNextPath(next) ?? "/profile", await getLocale()));
-  return null;
+  if (!user) return null;
+  const page = setupPage(user);
+  const back = safeNextPath(next);
+  redirect(localePath(page ? authHref(page, back) : (back ?? "/profile"), await getLocale()));
 }

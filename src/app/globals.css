@@ -163,6 +163,37 @@ html[data-intro="welcome"] {
   background: var(--surface);
   object-fit: cover;
 }
+/* The same wall next to the login and sign-up forms (AuthShell). There it fills
+   half the screen, so on large screens the tiles are smaller. */
+/* The wall runs down to the footer. */
+main:has(.auth-shell) + footer {
+  margin-top: 0;
+}
+.auth-art .poster-wall {
+  width: max(130%, 100% + 20vh);
+}
+@media (min-width: 64rem) {
+  .auth-art .poster-wall {
+    --tile: max(8vw, 15vh);
+  }
+}
+/* Dark enough behind the form on phones; on large screens the posters show, and
+   it only darkens behind the text and towards the form. */
+.auth-shade {
+  background: rgb(9 9 11 / 0.78);
+}
+@media (min-width: 64rem) {
+  .auth-shade {
+    background:
+      linear-gradient(to right, transparent 70%, var(--background)),
+      linear-gradient(to top, rgb(9 9 11 / 0.96) 12%, rgb(9 9 11 / 0.55) 45%, rgb(9 9 11 / 0.3));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-art .poster-row {
+    animation: none;
+  }
+}
 /* Darkness with a hole at the pointer, and a dark centre behind the text. */
 .intro-torch {
   background:

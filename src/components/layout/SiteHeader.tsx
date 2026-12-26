@@ -5,10 +5,9 @@ import { AuthLink } from "@/components/auth/AuthLink";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import { LibrarySync } from "@/components/library/LibrarySync";
 import { Avatar } from "@/components/profile/Avatar";
-import { getCurrentUser } from "@/lib/auth/session";
+import { getCurrentUser, setupPage } from "@/lib/auth/session";
 import { getLibraryMarks, getLibraryStatuses } from "@/lib/data/library";
 import { getText } from "@/lib/i18n/server";
-import { shownName } from "@/lib/profile";
 import { getVisitorRegion } from "@/lib/region";
 import { getPlatforms } from "@/lib/tmdb/platforms";
 import { tmdbImage } from "@/lib/tmdb/urls";
@@ -92,6 +91,7 @@ async function UserMenu() {
     );
   }
 
+  const setup = setupPage(user);
   // The user's list, ratings and likes, shown on poster cards everywhere (see LibrarySync).
   const [items, marks] = await Promise.all([getLibraryStatuses(user.id), getLibraryMarks(user.id)]);
 
@@ -102,11 +102,17 @@ async function UserMenu() {
       <Link href="/lists" className="hidden rounded-md px-3 py-2 hover:bg-surface-2 sm:block">
         {t.myLists}
       </Link>
-      <Link href="/profile" className="flex items-center gap-2 rounded-md p-1.5 hover:bg-surface-2 sm:pr-3">
-        <Avatar name={shownName(user)} color={user.avatarColor} photo={user.photo} size="sm" />
-        {/* Phones show only the avatar; the name stays for screen readers. */}
-        <span className="sr-only sm:not-sr-only sm:max-w-[9rem] sm:truncate">{shownName(user)}</span>
-      </Link>
+      {!setup ? (
+        <Link href="/profile" className="flex items-center gap-2 rounded-md p-1.5 hover:bg-surface-2 sm:pr-3">
+          <Avatar name={user.username} color={user.avatarColor} photo={user.photo} size="sm" />
+          {/* Phones show only the avatar; the name stays for screen readers. */}
+          <span className="sr-only sm:not-sr-only sm:max-w-[9rem] sm:truncate">{user.username}</span>
+        </Link>
+      ) : (
+        <Link href={setup} className="rounded-md bg-accent px-3 py-2 font-medium text-on-accent hover:bg-accent-hover">
+          {setup === "/verify" ? t.nav.verifyEmail : t.nav.chooseNick}
+        </Link>
+      )}
       <form action={logout}>
         <button
           type="submit"

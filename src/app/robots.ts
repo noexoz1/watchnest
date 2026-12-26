@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
       // Private or user-specific pages have nothing for search engines.
       disallow: [
         "/avatars/",
-        ...["/profile", "/lists", "/login", "/register"].flatMap((path) => LOCALES.map((l) => localePath(path, l))),
+        ...["/profile", "/lists", "/login", "/register", "/verify", "/welcome"].flatMap((path) => LOCALES.map((l) => localePath(path, l))),
       ],
     },
     sitemap: absoluteUrl("/sitemap.xml"),

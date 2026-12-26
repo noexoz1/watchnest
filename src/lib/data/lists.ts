@@ -65,7 +65,7 @@ export const getSharedList = cache(async (shareId: string) => {
         orderBy: { addedAt: "asc" },
         select: { tmdbId: true, mediaType: true, title: true, posterPath: true },
       },
-      user: { select: { username: true, displayName: true, avatarColor: true, photo: { select: { id: true } } } },
+      user: { select: { username: true, avatarColor: true, photo: { select: { id: true } } } },
     },
   });
 });

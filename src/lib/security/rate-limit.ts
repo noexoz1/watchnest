@@ -20,6 +20,13 @@ export const LIMITS = {
   // form has to say "already exists" to be usable, so this caps how many
   // addresses someone can test that way (account enumeration).
   registerTakenPerIp: { max: 10, windowMs: 60 * 60 * 1000 },
+  // Nick changes by one account, so people stay recognisable next to their reviews.
+  nickPerUser: { max: 3, windowMs: 24 * 60 * 60 * 1000 },
+  // Emails with a code, so nobody can flood an inbox or use up what our Gmail
+  // account may send in a day (about 500).
+  codePerEmail: { max: 5, windowMs: 60 * 60 * 1000 },
+  codePerIp: { max: 15, windowMs: 60 * 60 * 1000 },
+  codeTotal: { max: 400, windowMs: 24 * 60 * 60 * 1000 },
   // New profile photos from one account (each one costs image processing).
   photoPerUser: { max: 20, windowMs: 60 * 60 * 1000 },
 } satisfies Record<string, Limit>;

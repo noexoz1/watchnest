@@ -5,13 +5,17 @@ import { login } from "@/app/actions/auth";
 import { useText } from "@/components/i18n/LocaleProvider";
 import { FormField } from "./FormField";
 import { NextField } from "./NextField";
+import { PasswordField } from "./PasswordField";
+import { SubmitButton } from "./SubmitButton";
+import { useKeptForm } from "./useKeptForm";
 
 export function LoginForm() {
   const t = useText();
   const [state, action, pending] = useActionState(login, undefined);
+  const form = useKeptForm(action, pending);
 
   return (
-    <form action={action} className="flex flex-col gap-4" noValidate>
+    <form {...form} className="flex flex-col gap-5" noValidate>
       <NextField />
       <FormField
         label={t.auth.email}
@@ -22,10 +26,9 @@ export function LoginForm() {
         defaultValue={state?.values?.email}
         errors={state?.fieldErrors?.email}
       />
-      <FormField
+      <PasswordField
         label={t.auth.password}
         name="password"
-        type="password"
         autoComplete="current-password"
         required
         errors={state?.fieldErrors?.password}
@@ -35,13 +38,7 @@ export function LoginForm() {
           {state.message}
         </p>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="mt-2 rounded-md bg-accent px-4 py-2 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
-      >
-        {pending ? t.auth.loggingIn : t.logIn}
-      </button>
+      <SubmitButton pending={pending}>{pending ? t.auth.loggingIn : t.logIn}</SubmitButton>
     </form>
   );
 }

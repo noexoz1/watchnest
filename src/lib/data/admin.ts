@@ -35,7 +35,6 @@ export async function getAdminOverview() {
       select: {
         id: true,
         username: true,
-        displayName: true,
         role: true,
         createdAt: true,
         _count: { select: { watchlist: true, reviews: true } },
@@ -52,7 +51,7 @@ export async function getAdminOverview() {
         rating: true,
         text: true,
         createdAt: true,
-        user: { select: { username: true, displayName: true } },
+        user: { select: { username: true } },
       },
     }),
   ]);

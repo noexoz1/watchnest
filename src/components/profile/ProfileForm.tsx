@@ -2,34 +2,33 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { updateProfile } from "@/app/actions/profile";
+import { NickField } from "@/components/auth/NickField";
 import { useText } from "@/components/i18n/LocaleProvider";
-import { AVATAR_COLOR_KEYS, AVATAR_COLORS, type AvatarColor, DISPLAY_NAME_MAX } from "@/lib/profile";
+import { AVATAR_COLOR_KEYS, AVATAR_COLORS, type AvatarColor } from "@/lib/profile";
 import { Avatar } from "./Avatar";
 import { PhotoPicker } from "./PhotoPicker";
 
-// Display name + avatar colour, with a live preview of how the user will
+// Nick + avatar colour, with a live preview of how the user will
 // appear in the header and next to their reviews. A plain form posting to a
 // Server Action, so it also works without JavaScript (minus the preview).
 export function ProfileForm({
   username,
-  displayName,
   color,
   photo,
 }: {
   username: string;
-  displayName: string | null;
   color: AvatarColor;
   photo: { id: string } | null;
 }) {
   const t = useText();
   const [state, action, pending] = useActionState(updateProfile, undefined);
-  const [name, setName] = useState(displayName ?? "");
+  const [nick, setNick] = useState(username);
   const [picked, setPicked] = useState<AvatarColor>(color);
   const [, startTransition] = useTransition();
-  // The name as it was when last submitted: its error disappears once the user edits it.
-  const [submittedName, setSubmittedName] = useState(name);
-  const shown = name.trim() || username;
-  const nameError = name === submittedName ? state?.fieldErrors?.displayName?.[0] : undefined;
+  // The nick as it was when last submitted: its error disappears once the user edits it.
+  const [submittedNick, setSubmittedNick] = useState(nick);
+  const shown = nick.trim() || username;
+  const nickError = state?.fieldErrors?.nick?.[0];
 
   // Submitted by hand instead of letting React do it: after a form action React
   // resets the form, which put the browser's selected colour back to the old
@@ -40,7 +39,7 @@ export function ProfileForm({
     event.preventDefault();
     if (pending) return;
     const formData = new FormData(event.currentTarget);
-    setSubmittedName(name);
+    setSubmittedNick(nick);
     startTransition(() => action(formData));
   }
 
@@ -52,40 +51,20 @@ export function ProfileForm({
         <div className="flex items-center gap-4">
           <Avatar name={shown} color={picked} photo={photo} size="lg" />
           <div className="min-w-0">
-            <p className="truncate font-display text-4xl leading-none tracking-wide">{shown}</p>
-            <p className="mt-1 text-sm text-muted">@{username} · {t.profileForm.preview}</p>
+            <p className="truncate text-2xl font-semibold">{shown}</p>
+            <p className="mt-1 text-sm text-muted">{t.profileForm.preview}</p>
           </div>
         </div>
         <PhotoPicker hasPhoto={photo !== null} />
       </div>
 
-      <form action={action} onSubmit={onSubmit} className="flex flex-col gap-8">
-
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="displayName" className="text-sm font-medium">
-            {t.profileForm.displayName} <span className="font-normal text-muted">{t.optional}</span>
-          </label>
-          <input
-            id="displayName"
-            name="displayName"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={DISPLAY_NAME_MAX}
-            autoComplete="nickname"
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? "displayName-hint displayName-error" : "displayName-hint"}
-            placeholder={username}
-            className="rounded-md border border-line-strong bg-surface px-3 py-2 outline-none focus:border-focus focus:ring-2 focus:ring-focus/40"
-          />
-          <p id="displayName-hint" className="text-xs text-muted">
-            {t.profileForm.hint(username)} {name.length}/{DISPLAY_NAME_MAX}
-          </p>
-          {nameError && (
-            <p id="displayName-error" className="text-sm text-danger">
-              {nameError}
-            </p>
-          )}
-        </div>
+      <form action={action} onSubmit={onSubmit} className="flex flex-col gap-8" noValidate>
+        <NickField
+          value={nick}
+          onChange={setNick}
+          current={username}
+          error={nickError ? { nick: submittedNick, message: nickError } : undefined}
+        />
 
         {/* A photo covers the colour, so there is nothing to choose; the saved
             colour is sent along unchanged and is back if the photo is removed. */}

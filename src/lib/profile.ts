@@ -16,7 +16,7 @@ export type AvatarColor = keyof typeof AVATAR_COLORS;
 
 export const AVATAR_COLOR_KEYS = Object.keys(AVATAR_COLORS) as [AvatarColor, ...AvatarColor[]];
 
-export const DISPLAY_NAME_MAX = 40;
+export const NICK_MAX = 20;
 
 /** Older rows or unknown values fall back to the default colour. */
 export function avatarColor(value: string | null | undefined): AvatarColor {
@@ -32,9 +32,4 @@ export const PHOTO_MAX_BYTES = 900_000;
 /** Address of a profile photo, served by src/app/avatars/[file]/route.ts. */
 export function photoUrl(photo: { id: string } | null | undefined) {
   return photo ? `/avatars/${photo.id}.webp` : null;
-}
-
-/** The name shown on the site: the display name if set, otherwise the username. */
-export function shownName(user: { username: string; displayName: string | null }) {
-  return user.displayName || user.username;
 }

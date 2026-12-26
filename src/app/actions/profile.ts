@@ -5,11 +5,12 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { requestText } from "@/lib/i18n/request";
+import { checkNickFor, isTakenError } from "@/lib/nick";
 import { newPhotoId, toProfilePhoto } from "@/lib/profile-photo";
 import { LIMITS, recordHit, retryAfterMinutes } from "@/lib/security/rate-limit";
 import { profileSchema, type PhotoState, type ProfileFormState } from "@/lib/validation/profile";
 
-// Saves the signed-in user's display name and avatar colour. The user id comes
+// Saves the signed-in user's nick and avatar colour. The user id comes
 // from the session, never from the form, so nobody can edit someone else's profile.
 export async function updateProfile(_prev: ProfileFormState, formData: FormData): Promise<ProfileFormState> {
   const user = await requireUser("/profile/settings");
@@ -19,11 +20,25 @@ export async function updateProfile(_prev: ProfileFormState, formData: FormData)
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
   }
 
-  await db.user.update({
-    where: { id: user.id },
-    data: { displayName: parsed.data.displayName, avatarColor: parsed.data.avatarColor },
-  });
-  // The header, profile and reviews show the new name and colour straight away.
+  const data: { avatarColor: string; username?: string } = { avatarColor: parsed.data.avatarColor };
+  const limitKey = `nick:${user.id}`;
+  if (formData.get("nick") !== user.username) {
+    const check = await checkNickFor(user.id, formData.get("nick"), t);
+    if (!check.ok) return { fieldErrors: { nick: [check.message] } };
+    const wait = await retryAfterMinutes(limitKey, LIMITS.nickPerUser);
+    if (wait > 0) return { fieldErrors: { nick: [t.messages.tooManyNicks(Math.ceil(wait / 60))] } };
+    data.username = check.nick;
+  }
+
+  try {
+    await db.user.update({ where: { id: user.id }, data });
+  } catch (error) {
+    // Someone else took the nick a moment after the check.
+    if (isTakenError(error)) return { fieldErrors: { nick: [t.messages.usernameTaken] } };
+    throw error;
+  }
+  if (data.username) await recordHit(limitKey);
+  // The header, profile and reviews show the new nick and colour straight away.
   refresh();
   return { ok: true, message: t.messages.profileSaved };
 }

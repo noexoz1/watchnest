@@ -2,6 +2,7 @@ import "server-only";
 
 import { connection } from "next/server";
 import { cache } from "react";
+import { maskProfanity } from "@/lib/moderation/profanity";
 import { db } from "@/lib/db";
 import { MediaType as DbMediaType, WatchStatus } from "@/generated/prisma/client";
 import type { MediaSummary, MediaType } from "@/lib/tmdb/types";
@@ -118,7 +119,6 @@ export async function getTitleReviews(mediaType: MediaType, tmdbId: number) {
         user: {
           select: {
             username: true,
-            displayName: true,
             avatarColor: true,
             photo: { select: { id: true } },
             likes: { where, select: { id: true } }, // did they like this title?
@@ -129,7 +129,8 @@ export async function getTitleReviews(mediaType: MediaType, tmdbId: number) {
     db.review.aggregate({ where, _avg: { rating: true }, _count: { _all: true, rating: true } }),
   ]);
   return {
-    reviews,
+    // Masked here, on the server, so the original words never reach the browser.
+    reviews: reviews.map((review) => ({ ...review, text: review.text && maskProfanity(review.text) })),
     count: stats._count._all,
     rated: stats._count.rating,
     average: stats._avg.rating ? Math.round(stats._avg.rating * 10) / 10 : null,

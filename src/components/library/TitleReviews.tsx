@@ -4,7 +4,6 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getTitleReviews, getUserEntry } from "@/lib/data/library";
 import { formatDate, formatRating, formatScore } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
-import { shownName } from "@/lib/profile";
 import type { MediaType } from "@/lib/tmdb/types";
 import { HeartIcon } from "./HeartIcon";
 import { WriteReviewButton } from "./WriteReviewButton";
@@ -43,12 +42,8 @@ export async function TitleReviews({ mediaType, tmdbId }: { mediaType: MediaType
           <li key={review.id} className="rounded-lg border border-line bg-surface/60 p-4">
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="flex min-w-0 items-center gap-2">
-                <Avatar name={shownName(review.user)} color={review.user.avatarColor} photo={review.user.photo} size="sm" />
-                <span className="truncate font-medium">{shownName(review.user)}</span>
-                {/* The unique username, so two people can't pass as each other with the same display name. */}
-                {review.user.displayName && (
-                  <span className="truncate text-xs text-muted">@{review.user.username}</span>
-                )}
+                <Avatar name={review.user.username} color={review.user.avatarColor} photo={review.user.photo} size="sm" />
+                <span className="truncate font-medium">{review.user.username}</span>
               </span>
               <span className="flex shrink-0 items-center gap-2 font-semibold text-accent-text">
                 {/* Nothing is shown without a like: not pressing the heart doesn't mean disliking. */}

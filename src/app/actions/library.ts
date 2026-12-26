@@ -3,10 +3,11 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth/session";
+import { finishSetup, getCurrentUser } from "@/lib/auth/session";
 import { toDbMediaType, WatchStatus } from "@/lib/data/library";
 import { localePath } from "@/lib/i18n/config";
 import { requestLocale, requestText } from "@/lib/i18n/request";
+import { hasProfanity } from "@/lib/moderation/profanity";
 import { findDetails } from "@/lib/tmdb/tmdb";
 import {
   likeSchema,
@@ -22,6 +23,7 @@ import {
 async function signedInUser() {
   const user = await getCurrentUser();
   if (!user) redirect(localePath("/login", await requestLocale()));
+  await finishSetup(user);
   return user;
 }
 
@@ -61,6 +63,7 @@ export type QuickAddResult =
 export async function quickAdd(input: { mediaType: string; tmdbId: number; add: boolean }): Promise<QuickAddResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, reason: "signed-out" };
+  await finishSetup(user);
   const parsed = titleRefSchema.safeParse(input);
   if (!parsed.success || typeof input.add !== "boolean") return { ok: false, reason: "invalid" };
   const { mediaType, tmdbId } = parsed.data;
@@ -182,7 +185,7 @@ export async function saveReview(input: {
       : db.likedTitle.deleteMany({ where: key }),
   ]);
   refresh();
-  return { ok: true, message: t.messages.reviewSaved };
+  return { ok: true, message: text && hasProfanity(text) ? t.messages.reviewMasked : t.messages.reviewSaved };
 }
 
 export async function deleteReview(formData: FormData) {

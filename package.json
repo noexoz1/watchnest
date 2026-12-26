@@ -19,6 +19,7 @@
     "@prisma/client": "^7.10.1",
     "motion": "^15.0.0",
     "next": "16.4.6",
+    "nodemailer": "^11.2.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",

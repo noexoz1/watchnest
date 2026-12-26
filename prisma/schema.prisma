@@ -29,23 +29,38 @@ enum Role {
   ADMIN
 }
 
+// OLD: signed up before emails were checked; asked for a code at the next login.
+// PENDING: has to enter the code from the email before using the account.
+enum EmailStatus {
+  OLD
+  PENDING
+  VERIFIED
+}
+
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  username     String   @unique
+  id           String      @id @default(cuid())
+  email        String      @unique
+  emailStatus  EmailStatus @default(OLD)
+  /// The nick shown everywhere on the site. Unique whatever its capitals: the
+  /// index is COLLATE NOCASE (see the "nick" migration).
+  username     String      @unique
+  /// False between signing up and choosing a nick on /welcome; until then
+  /// `username` is a random placeholder.
+  nickChosen   Boolean     @default(true)
   passwordHash String
-  createdAt    DateTime @default(now())
-  /// Name shown on the site instead of the username; null = use the username.
+  createdAt    DateTime    @default(now())
+  /// No longer used since everyone has a single nick; kept so no data is lost.
   displayName  String?
   /// Key from a fixed palette (src/lib/profile.ts), never a raw CSS colour.
-  avatarColor  String   @default("amber")
-  role         Role     @default(USER)
+  avatarColor  String      @default("amber")
+  role         Role        @default(USER)
 
   sessions  Session[]
   watchlist WatchlistItem[]
   reviews   Review[]
   lists     List[]
   photo     ProfilePhoto?
+  emailCode EmailCode?
   likes     LikedTitle[]
 }
 
@@ -58,6 +73,19 @@ model ProfilePhoto {
   id        String   @id
   userId    String   @unique
   data      Bytes
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// The code last emailed to a user to prove the address is theirs. One per user:
+// a new code replaces the old one. Only a hash is stored.
+model EmailCode {
+  userId    String   @id
+  email     String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

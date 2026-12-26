@@ -8,7 +8,6 @@ import { Avatar } from "@/components/profile/Avatar";
 import { savedToSummary } from "@/lib/data/library";
 import { getSharedList } from "@/lib/data/lists";
 import { getLocale, getText } from "@/lib/i18n/server";
-import { shownName } from "@/lib/profile";
 import { localizeSaved } from "@/lib/tmdb/tmdb";
 
 // A list its owner chose to share. Works without an account; the long random
@@ -22,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // "Anyone with the link" doesn't mean "anyone who searches": never indexed.
   const robots = { index: false, follow: false };
   if (!list) return { title: shared.notFound, robots };
-  const title = shared.title(list.name, shownName(list.user));
+  const title = shared.title(list.name, list.user.username);
   const description = list.description ?? shared.description(list.items.length);
   // The preview card that chat apps show for the link.
   return { title, description, robots, openGraph: { title, description, type: "website" } };
@@ -52,7 +51,7 @@ async function SharedList({ params }: Pick<Props, "params">) {
   if (!list) notFound();
   const [locale, t] = await Promise.all([getLocale(), getText()]);
   const titles = await localizeSaved(list.items.map(savedToSummary), locale);
-  const owner = shownName(list.user);
+  const owner = list.user.username;
 
   return (
     <div className="flex flex-col gap-8">

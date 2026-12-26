@@ -8,7 +8,7 @@ import { getAdminOverview } from "@/lib/data/admin";
 import { fromDbMediaType } from "@/lib/data/library";
 import { formatDate, formatRating, formatScore, type Locale } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
-import { shownName } from "@/lib/profile";
+import { hasProfanity } from "@/lib/moderation/profanity";
 import { mediaPath } from "@/lib/tmdb/urls";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -114,8 +114,7 @@ async function AdminContent() {
               {users.map((user) => (
                 <tr key={user.id}>
                   <th scope="row" className="px-4 py-3 font-normal">
-                    <span className="font-medium">{shownName(user)}</span>{" "}
-                    <span className="text-muted">@{user.username}</span>
+                    <span className="font-medium">{user.username}</span>
                     {user.role === "ADMIN" && (
                       <span className="ml-2 rounded bg-accent px-1.5 py-0.5 text-xs font-medium text-on-accent">
                         {t.nav.admin}
@@ -138,7 +137,7 @@ async function AdminContent() {
         {reviews.length ? (
           <ul className="flex flex-col gap-3">
             {reviews.map((review) => {
-              const author = shownName(review.user);
+              const author = review.user.username;
               return (
                 <li key={review.id} className="rounded-lg border border-line bg-surface/60 p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -156,9 +155,13 @@ async function AdminContent() {
                     )}
                   </div>
                   <p className="mt-1 text-xs text-muted">
-                    {author} (@{review.user.username}) · <FormattedDate date={review.createdAt} locale={locale} />
+                    {author} · <FormattedDate date={review.createdAt} locale={locale} />
                   </p>
+                  {/* Admins read the original text; everyone else sees swear words as stars. */}
                   {review.text && <p className="mt-3 whitespace-pre-line text-sm">{review.text}</p>}
+                  {review.text && hasProfanity(review.text) && (
+                    <p className="mt-2 text-xs text-accent-text">{t.admin.masked}</p>
+                  )}
                   <div className="mt-3">
                     <DeleteReviewButton reviewId={review.id} label={t.admin.reviewBy(review.title, author)} />
                   </div>

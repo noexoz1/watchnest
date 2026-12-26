@@ -6,7 +6,7 @@ import { stripLocale } from "@/lib/i18n/config";
 // else's site straight after they logged in (an "open redirect").
 
 const BASE = "http://watchnest.invalid"; // only used to parse relative addresses
-const AUTH_PAGES = ["/login", "/register"];
+const AUTH_PAGES = ["/login", "/register", "/verify", "/welcome"];
 
 /** The address if it is a page on this site, otherwise null. */
 export function safeNextPath(value: unknown): string | null {
@@ -27,8 +27,8 @@ export function safeNextPath(value: unknown): string | null {
   return url.pathname + url.search + url.hash;
 }
 
-/** A link to the login or sign-up page that remembers where the visitor was. Add the language with localePath(). */
-export function authHref(page: "/login" | "/register", from: string | null): string {
+/** A link to the login, sign-up, code or nick page that remembers where the visitor was. Add the language with localePath(). */
+export function authHref(page: "/login" | "/register" | "/verify" | "/welcome", from: string | null): string {
   const next = safeNextPath(from);
   // From the home page there is nothing to return to; the profile is more useful.
   return next && stripLocale(next) !== "/" ? `${page}?next=${encodeURIComponent(next)}` : page;

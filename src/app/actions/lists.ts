@@ -4,11 +4,12 @@ import { randomBytes } from "node:crypto";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getCurrentUser, requireUser } from "@/lib/auth/session";
+import { finishSetup, getCurrentUser, requireUser } from "@/lib/auth/session";
 import { toDbMediaType } from "@/lib/data/library";
 import { db } from "@/lib/db";
 import { localePath } from "@/lib/i18n/config";
 import { requestLocale, requestText } from "@/lib/i18n/request";
+import { hasProfanity } from "@/lib/moderation/profanity";
 import { findDetails } from "@/lib/tmdb/tmdb";
 import { titleRefSchema } from "@/lib/validation/library";
 import {
@@ -26,12 +27,21 @@ import {
 // puts the user's id in the database filter: a list id that belongs to someone
 // else simply matches nothing.
 
+// Lists can be shared with a link, so their texts follow the same rules as nicks.
+function offensiveFields(list: { name: string; description: string | null }, message: string) {
+  const name = hasProfanity(list.name) ? [message] : undefined;
+  const description = list.description && hasProfanity(list.description) ? [message] : undefined;
+  return name || description ? { name, description } : null;
+}
+
 /** The form on /lists: creates an empty list and opens it. */
 export async function createList(_prev: ListFormState, formData: FormData): Promise<ListFormState> {
   const user = await requireUser("/lists");
   const t = await requestText();
   const parsed = listSchema(t).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const offensive = offensiveFields(parsed.data, t.messages.listOffensive);
+  if (offensive) return { fieldErrors: offensive };
   if ((await db.list.count({ where: { userId: user.id } })) >= MAX_LISTS) return { message: t.messages.tooManyLists(MAX_LISTS) };
 
   const list = await db.list.create({ data: { ...parsed.data, userId: user.id } });
@@ -43,6 +53,8 @@ export async function updateList(_prev: ListFormState, formData: FormData): Prom
   const t = await requestText();
   const parsed = listEditSchema(t).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const offensive = offensiveFields(parsed.data, t.messages.listOffensive);
+  if (offensive) return { fieldErrors: offensive };
   const { listId, ...data } = parsed.data;
 
   const { count } = await db.list.updateMany({ where: { id: listId, userId: user.id }, data });
@@ -102,6 +114,7 @@ export async function setInList(input: {
   const { messages } = await requestText();
   const invalid = { ok: false as const, error: messages.invalid };
   if (!user) return { ok: false, error: messages.signedOut };
+  await finishSetup(user);
   const parsed = listItemSchema.safeParse(input);
   if (!parsed.success || typeof input.included !== "boolean") return invalid;
   const { listId, mediaType, tmdbId } = parsed.data;
@@ -145,8 +158,10 @@ export async function createListWithTitle(input: {
   const { messages } = t;
   const invalid = { ok: false as const, error: messages.invalid };
   if (!user) return { ok: false, error: messages.signedOut };
+  await finishSetup(user);
   const list = listSchema(t).pick({ name: true }).safeParse(input);
   if (!list.success) return { ok: false, error: list.error.issues[0].message };
+  if (hasProfanity(list.data.name)) return { ok: false, error: messages.listOffensive };
   const title = titleRefSchema.safeParse(input);
   if (!title.success) return invalid;
   if ((await db.list.count({ where: { userId: user.id } })) >= MAX_LISTS) return { ok: false, error: messages.tooManyLists(MAX_LISTS) };
