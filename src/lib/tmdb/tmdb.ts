@@ -3,6 +3,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 import type { Locale } from "@/lib/i18n/config";
+import { DAY_MS } from "@/lib/today";
 import type {
   DiscoverSort,
   Genre,
@@ -278,6 +279,30 @@ export async function discoverMedia(
     totalPages: Math.min(data.total_pages, 500), // TMDB caps paging at 500
     totalResults: data.total_results,
   };
+}
+
+/** The most awaited films of the next four months, soonest first. `day`: days since 1970. */
+export async function getUpcoming(day: number, locale: Locale): Promise<(MediaSummary & { releaseDay: number })[]> {
+  "use cache";
+  cacheLife("days");
+  const date = (d: number) => new Date(d * DAY_MS).toISOString().slice(0, 10);
+  const { raw, english } = await localizedFetch<RawPage>(
+    "/discover/movie",
+    {
+      include_adult: "false",
+      sort_by: "popularity.desc",
+      without_genres: "10770", // made for TV
+      "primary_release_date.gte": date(day + 1),
+      "primary_release_date.lte": date(day + 120),
+    },
+    locale,
+  );
+  const films = raw.results.filter((film) => film.release_date && (film.backdrop_path || film.poster_path));
+  const summaries = await toSummaries({ raw: films, english: english?.results ?? null }, () => "movie");
+  return summaries
+    .map((film, i) => ({ ...film, releaseDay: Date.parse(films[i].release_date!) / DAY_MS }))
+    .slice(0, 12)
+    .sort((a, b) => a.releaseDay - b.releaseDay);
 }
 
 /** Every streaming service TMDB knows, by provider id: its logo and the countries it is listed in. */

@@ -49,6 +49,9 @@ export const pagesEn = {
     signUpFree: "Sign up free",
     trending: "Trending this week",
     popular: { movie: "Popular movies", tv: "Popular series" } as Record<MediaType, string>,
+    upcoming: "Coming soon",
+    upcomingNote: "Release dates can differ by country.",
+    daysLeft: (days: number) => (days === 1 ? "Tomorrow" : `In ${days} days`),
     pitch: "Every movie and series,",
     pitchAccent: "in one place",
     pitchText: "Build your watchlist, rate what you've seen, and read what other viewers think.",
@@ -237,6 +240,7 @@ export const pagesEn = {
     tooManySignUps: (minutes: number) =>
       `Too many sign-up attempts from your network. Try again in ${minutes} minutes.`,
     tooManyLogins: (minutes: number) => `Too many failed attempts. Try again in ${minutes} minutes.`,
+    emailDomain: (domain: string) => `${domain} can't receive email. Check the part after the @.`,
     emailTaken: "An account with this email already exists.",
     usernameTaken: "This nick is taken.",
     codeSent: "A new code is on its way.",

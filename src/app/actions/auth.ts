@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { authHref, safeNextPath } from "@/lib/auth/next-path";
+import { canReceiveMail } from "@/lib/auth/mail-domain";
 import { getCodeState, sendCode, verifyCode } from "@/lib/auth/email-code";
 import { hashPassword, needsRehash, verifyPassword } from "@/lib/auth/password";
 import { createSession, deleteSession, getCurrentUser } from "@/lib/auth/session";
@@ -51,6 +52,10 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
   if (await isEmailTaken(email)) {
     await recordHit(takenKey);
     return { fieldErrors: { email: [t.messages.emailTaken] }, values };
+  }
+  if (!(await canReceiveMail(email))) {
+    await recordHit(takenKey); // so the form can't be used for endless lookups
+    return { fieldErrors: { email: [t.messages.emailDomain(email.split("@")[1])] }, values };
   }
 
   // The account starts with a random placeholder; the nick is chosen on the next page.
@@ -120,6 +125,10 @@ export async function changeEmail(_prev: VerifyFormState, formData: FormData): P
   if (await isEmailTaken(email)) {
     await recordHit(takenKey);
     return { ok: false, message: t.messages.emailTaken };
+  }
+  if (!(await canReceiveMail(email))) {
+    await recordHit(takenKey);
+    return { ok: false, message: t.messages.emailDomain(email.split("@")[1]) };
   }
   try {
     await db.user.update({ where: { id: user.id, emailStatus: "PENDING" }, data: { email } });

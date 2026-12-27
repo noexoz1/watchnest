@@ -2,6 +2,7 @@ import Link from "@/components/i18n/Link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { AuthLink } from "@/components/auth/AuthLink";
+import { TabSync } from "@/components/auth/TabSync";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import { LibrarySync } from "@/components/library/LibrarySync";
 import { Avatar } from "@/components/profile/Avatar";
@@ -77,6 +78,7 @@ async function UserMenu() {
     return (
       // Tight on phones, so logo and buttons fit on one line down to 360 px.
       <div className="flex items-center gap-1 text-sm sm:gap-2">
+        <TabSync account="" />
         <LibrarySync signedIn={false} items={NONE} marks={NONE} />
         <AuthLink href="/login" className="rounded-md px-1.5 sm:px-3 py-2 hover:bg-surface-2">
           {t.logIn}
@@ -97,6 +99,7 @@ async function UserMenu() {
 
   return (
     <div className="flex items-center gap-2 text-sm">
+      <TabSync account={`${user.id}${setup ?? ""}`} />
       <LibrarySync signedIn items={items} marks={marks} />
       {/* No room on phones; there the profile page links to it. */}
       <Link href="/lists" className="hidden rounded-md px-3 py-2 hover:bg-surface-2 sm:block">

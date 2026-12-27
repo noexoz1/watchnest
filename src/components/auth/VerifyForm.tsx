@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { changeEmail, resendCode, verifyEmail } from "@/app/actions/auth";
 import { useText } from "@/components/i18n/LocaleProvider";
 import type { VerifyFormState } from "@/lib/validation/auth";
+import { EmailField } from "./EmailField";
 import { FormField } from "./FormField";
 import { NextField } from "./NextField";
 import { SubmitButton } from "./SubmitButton";
@@ -21,7 +22,26 @@ export function VerifyForm({ email, sent, wait }: { email: string; sent: boolean
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="break-words text-sm text-subtle">{sent ? auth.sentTo(email) : auth.notSent}</p>
+      {sent ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-subtle">
+            {auth.sentTo} <strong className="break-all font-medium text-foreground">{email}</strong>
+            <span className="mt-1 block text-muted">{auth.validFor}</span>
+          </p>
+          {/* New senders often land in spam, and people didn't notice a plain sentence about it. */}
+          <div className="flex items-start gap-3 rounded-lg border border-accent/30 bg-accent/5 px-4 py-3 text-sm">
+            <svg aria-hidden viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="mt-px shrink-0 text-accent-text">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3.5 7 8.5 6 8.5-6" />
+            </svg>
+            <p className="text-subtle">
+              <strong className="font-medium text-foreground">{auth.spamTitle}</strong> {auth.spamText}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-subtle">{auth.notSent}</p>
+      )}
       <form
         {...form}
         onSubmit={(event) => {
@@ -81,6 +101,7 @@ function OtherOptions({ wait }: { wait: number }) {
 
   return (
     <div className="flex flex-col gap-4 border-t border-line pt-5">
+      <p className="text-sm text-muted">{auth.stillNothing}</p>
       <div className="flex flex-wrap gap-3">
         <button type="button" onClick={resend} aria-disabled={sending || counting} className={SECONDARY}>
           {sending ? auth.sending : counting ? auth.resendIn(seconds) : auth.resend}
@@ -94,12 +115,8 @@ function OtherOptions({ wait }: { wait: number }) {
       </p>
       {open && (
         <form {...form} className="flex flex-col gap-3" noValidate>
-          <FormField
+          <EmailField
             label={auth.newEmail}
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
             errors={changed && !changed.ok && !changing ? [changed.message] : undefined}
           />
           <SubmitButton pending={changing}>{changing ? auth.sending : auth.changeEmail}</SubmitButton>

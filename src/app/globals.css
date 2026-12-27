@@ -96,6 +96,15 @@ html:has(dialog[data-composer][open]) {
     }
   }
 
+  /* A clip lights up slowly in its frame instead of popping in. */
+  --animate-screen-on: screen-on 1.2s ease-out both;
+
+  @keyframes screen-on {
+    from {
+      opacity: 0;
+    }
+  }
+
   /* Platforms menu: the panel unfolds from the button, then the rows follow
      one after another (--i is the row number). */
   --animate-menu-in: menu-in 0.16s ease-out both;
@@ -500,4 +509,15 @@ main:has(.auth-shell) + footer {
   .banner-glow {
     mask-image: linear-gradient(to right, transparent, black 30%, black 70%, transparent);
   }
+}
+
+/* A clip is playing on the home page (MemoryStage): the lights go down around it.
+   Anything the mouse or the keyboard reaches lights up again. */
+main section,
+body > header,
+body > footer {
+  transition: opacity 0.9s ease;
+}
+html:has([data-cinema]) :is(main section:not([data-cinema]), body > header, body > footer):not(:hover, :focus-within) {
+  opacity: 0.25;
 }

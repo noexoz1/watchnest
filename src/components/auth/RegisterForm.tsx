@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { register } from "@/app/actions/auth";
 import { useText } from "@/components/i18n/LocaleProvider";
 import { PASSWORD_MIN } from "@/lib/validation/auth";
-import { FormField } from "./FormField";
+import { EmailField } from "./EmailField";
 import { NextField } from "./NextField";
 import { PasswordField } from "./PasswordField";
 import { SubmitButton } from "./SubmitButton";
@@ -25,15 +25,7 @@ export function RegisterForm() {
   return (
     <form {...form} className="flex flex-col gap-5" noValidate>
       <NextField />
-      <FormField
-        label={t.auth.email}
-        name="email"
-        type="email"
-        autoComplete="email"
-        required
-        defaultValue={state?.values?.email}
-        errors={state?.fieldErrors?.email}
-      />
+      <EmailField label={t.auth.email} defaultValue={state?.values?.email} errors={state?.fieldErrors?.email} />
       <PasswordField
         label={t.auth.password}
         name="password"

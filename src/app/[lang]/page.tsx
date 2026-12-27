@@ -3,7 +3,9 @@ import Link from "@/components/i18n/Link";
 import { Suspense } from "react";
 import { FeaturedHero } from "@/components/home/FeaturedHero";
 import { IntroSplash } from "@/components/home/IntroSplash";
+import { Memories } from "@/components/home/Memories";
 import { PosterWall } from "@/components/home/PosterWall";
+import { UpcomingRow } from "@/components/home/UpcomingRow";
 import { MediaGridSkeleton, MediaRow } from "@/components/media/MediaRow";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -60,8 +62,14 @@ export default async function Home() {
         <Suspense fallback={<MediaGridSkeleton count={6} />}>
           <PopularRow mediaType="movie" />
         </Suspense>
+        <Suspense fallback={<div aria-hidden className="h-[40rem]" />}>
+          <Memories />
+        </Suspense>
         <Suspense fallback={<MediaGridSkeleton count={6} />}>
           <PopularRow mediaType="tv" />
+        </Suspense>
+        <Suspense fallback={<div aria-hidden className="h-80" />}>
+          <UpcomingRow />
         </Suspense>
       </div>
     </PageTransition>
