@@ -3,7 +3,7 @@ import "server-only";
 import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 import type { Locale } from "@/lib/i18n/config";
-import { DAY_MS } from "@/lib/today";
+import { DAY_MS } from "@/lib/site-day";
 import type {
   DiscoverSort,
   Genre,

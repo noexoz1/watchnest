@@ -6,7 +6,8 @@ import { formatDate } from "@/lib/i18n/config";
 import { getLocale, getText } from "@/lib/i18n/server";
 import { getUpcoming } from "@/lib/tmdb/tmdb";
 import { mediaPath, tmdbImage } from "@/lib/tmdb/urls";
-import { DAY_MS, today } from "@/lib/today";
+import { DAY_MS } from "@/lib/site-day";
+import { today } from "@/lib/today";
 
 // Awaited films with the days left until they come out. Wide cards, so the page
 // isn't one poster row after another.

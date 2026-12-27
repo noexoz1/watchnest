@@ -1,12 +1,14 @@
 import "server-only";
 
 import { cacheLife } from "next/cache";
+import { siteDay } from "./site-day";
 
-export const DAY_MS = 86_400_000;
-
-/** Days since 1970 (UTC). Cached, so pages that change daily can still be prerendered. */
+/**
+ * Today as days since 1970. Cached, so pages that change daily can still be
+ * prerendered, but only briefly: the new day should show soon after midnight.
+ */
 export async function today() {
   "use cache";
-  cacheLife("hours");
-  return Math.floor(Date.now() / DAY_MS);
+  cacheLife({ stale: 300, revalidate: 300, expire: 3600 });
+  return siteDay(Date.now());
 }
